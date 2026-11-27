@@ -20,7 +20,7 @@ try{
         }),
         Notification.countDocuments({
             recipient: req.user._id,
-            isRead: false
+            isRead: { $ne: true }
         })
     ]);
      return res.status(200).json({
@@ -41,7 +41,7 @@ export const getUnreadCount = async(req,res,next)=>{
     try{
         const unreadCount = await Notification.countDocuments({
             recipient: req.user._id,
-            isRead: false
+            isRead: { $ne: true }
         })
         return res.status(200).json(
             {
@@ -92,7 +92,7 @@ export const markAllNotificationAsRead = async(req,res,next)=>{
      await Notification.updateMany(
         {
             recipient: req.user._id,
-            isRead: false
+            isRead: { $ne: true }
         },
         {isRead: true}
      )
