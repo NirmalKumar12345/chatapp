@@ -2,11 +2,33 @@ import Conversation from "../models/conversation.js";
 import Message from "../models/message.js";
 import { getReceiverSocketId } from "../socket/socket.js";
 import { io } from "../server.js";
+import { success } from "zod";
+import Notification from "../models/notification.js";
 
 export const sendMessage = async (req,res,next)=>{
     try{const senderId = req.user._id;
     const {conversationId,receiverId,text,replyTo}=req.body;
     const conversation = await Conversation.findById(conversationId);
+    const isParticipant = conversation.participants.some(
+        (participant)=>
+            participant.toString()===senderId.toString()
+    );
+    const isReciverParticipant = conversation.participants.some(
+        (participant)=>
+            participant.toString()===receiverId?.toString()
+    )
+    if (!isParticipant || !isReciverParticipant){
+        return res.status(403).json({
+            success: false,
+            message: "Unauthorized conversation access"
+        })
+    }
+    if (senderId.toString()===receiverId.toString()){
+        return res.status(400).json({
+            success: false,
+            message: "you cannot send message yourself"
+        })
+    }
     if(!conversation){
         return res.status(404).json({
             success: false,
@@ -37,6 +59,40 @@ export const sendMessage = async (req,res,next)=>{
     },
   },
 ]);
+try {
+    const notification = await Notification.create({
+        recipient: receiverId,
+        sender: senderId,
+        conversation: conversationId,
+        message: message._id,
+        type: 'new_message',
+        title: `${message.sender.name} send you a message`,
+        body: text
+    });
+    await notification.populate([
+        {
+            path: "sender",
+            select: "name profilePic"
+        },
+        {
+            path: "conversation"
+        },
+        {
+            path: "message",
+            select: "text createdAt"
+        }
+    ])
+    // 7. Send real-time notification if receiver is online
+    const receiverSocketId = getReceiverSocketId(receiverId.toString());
+    if(receiverSocketId){
+        io.to(receiverSocketId).emit(
+            "newNotification",
+            notification
+        )
+    }
+}catch(notificationError){
+    console.error('Notification creation error:',notificationError)
+}
     const receiverSocketId = getReceiverSocketId(receiverId.toString());
     if(receiverSocketId){
         io.to(receiverSocketId).emit("newMessage",message,async()=>{
