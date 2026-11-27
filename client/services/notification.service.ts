@@ -1,0 +1,35 @@
+import axiosInstance from "@/lib/axios";
+import {
+  MarkAllReadResponse,
+  NotificationResponse,
+  SingleNotificationResponse,
+  UnreadCountResponse,
+} from "@/types/notification";
+
+export const getNotifications = async (
+  page = 1
+): Promise<NotificationResponse> => {
+  const response = await axiosInstance.get(`/notifications?page=${page}`);
+  return response.data;
+};
+
+export const getUnreadNotificationCount =
+  async (): Promise<UnreadCountResponse> => {
+    const response = await axiosInstance.get("/notifications/unread-count");
+    return response.data;
+  };
+
+export const markNotificationAsRead = async (
+  notificationId: string
+): Promise<SingleNotificationResponse> => {
+  const response = await axiosInstance.patch(
+    `/notifications/${notificationId}/read`
+  );
+  return response.data;
+};
+
+export const markAllNotificationsAsRead =
+  async (): Promise<MarkAllReadResponse> => {
+    const response = await axiosInstance.patch("/notifications/read-all");
+    return response.data;
+  };
