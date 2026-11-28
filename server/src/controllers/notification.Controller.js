@@ -36,6 +36,41 @@ try{
     next(error)
 }
 }
+export const deleteNotification = async(req,res,next)=>{
+    try{
+      const notification = await Notification.findOneAndDelete({
+        _id: req.params.notificationId,
+        recipient: req.user._id,
+      });
+      if(!notification){
+        return res.status(404).json({
+            success: false,
+            message: "Notification not found"
+        })
+      }
+      return res.status(200).json({
+        success: true,
+        message: "Notification cleared successfully"
+      })
+    }catch(error){
+        next(error)
+    }
+}
+
+export const clearAllNotifications = async(req,res,next)=>{
+    try{
+    const result = await Notification.deleteMany({
+        recipient: req.user._id
+    });
+    return res.status(200).json({
+        success: true,
+        message: "All notifications cleared successfully",
+        deletedCount: result.deletedCount
+    })
+    }catch(error){
+        next(error)
+    }
+}
 
 export const getUnreadCount = async(req,res,next)=>{
     try{

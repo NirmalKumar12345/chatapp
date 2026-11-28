@@ -11,6 +11,8 @@ import { toast } from "sonner";
 import {
   getNotifications,
   getUnreadNotificationCount,
+  clearAllNotifications,
+  deleteNotification,
   markAllNotificationsAsRead,
   markNotificationAsRead,
 } from "@/services/notification.service";
@@ -87,6 +89,59 @@ export const useMarkAllNotificationsAsRead = () => {
     },
     onError: (error) =>
       showNotificationError(error, "Failed to mark notifications as read"),
+  });
+};
+
+export const useDeleteNotification = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: deleteNotification,
+    onSuccess: (response) => {
+      invalidateNotificationQueries(queryClient);
+      toast.success(response.message);
+    },
+    onError: (error) =>
+      showNotificationError(error, "Failed to clear notification"),
+  });
+};
+
+export const useClearAllNotifications = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: clearAllNotifications,
+    onSuccess: (response) => {
+      queryClient.setQueryData<InfiniteData<NotificationResponse>>(
+        notificationQueryKeys.list,
+        (previous) => {
+          if (!previous?.pages.length) return previous;
+          const firstPage = previous.pages[0];
+          return {
+            pages: [
+              {
+                ...firstPage,
+                page: 1,
+                totalNotifications: 0,
+                totalPages: 0,
+                unreadCount: 0,
+                notifications: [],
+              },
+            ],
+            pageParams: [previous.pageParams[0] ?? 1],
+          };
+        }
+      );
+      queryClient.setQueryData<UnreadCountResponse>(
+        notificationQueryKeys.unreadCount,
+        (previous) =>
+          previous ? { ...previous, unreadCount: 0 } : { success: true, unreadCount: 0 }
+      );
+      invalidateNotificationQueries(queryClient);
+      toast.success(response.message);
+    },
+    onError: (error) =>
+      showNotificationError(error, "Failed to clear notifications"),
   });
 };
 

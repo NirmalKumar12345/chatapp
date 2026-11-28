@@ -33,3 +33,18 @@ export const markAllNotificationsAsRead =
     const response = await axiosInstance.patch("/notifications/read-all");
     return response.data;
   };
+
+export const deleteNotification = async (
+  notificationId: string
+): Promise<MarkAllReadResponse> => {
+  const response = await axiosInstance.delete(
+    `/notifications/${notificationId}`
+  );
+  return response.data;
+};
+
+export const clearAllNotifications =
+  async (): Promise<MarkAllReadResponse> => {
+    const response = await axiosInstance.delete("/notifications/clear-all");
+    return response.data;
+  };

@@ -1,7 +1,7 @@
 "use client";
 
 import NewConversationDialog from "../chat/newConversationDialog";
-import NotificationDialog from "./notificationDialog";
+import NotificationDialog from "../notifications/notificationDialog";
 import ProfileDialog from "./profileDialog";
 
 export default function SidebarHeader() {
