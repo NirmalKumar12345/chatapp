@@ -34,7 +34,7 @@ export default function NotificationItem({
         type="button"
         disabled={isDeleting}
         onClick={onOpen}
-        className="min-w-0 flex-1 text-left disabled:cursor-not-allowed disabled:opacity-60"
+        className="min-w-0 flex-1 text-left disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
       >
         <span className="flex items-start gap-3">
           <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">

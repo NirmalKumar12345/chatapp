@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Bell, Check, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
-
 import {
   addIncomingNotification,
   useClearAllNotifications,
@@ -26,7 +25,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { ConversationResponse } from "@/types/conversation";
-import { Notification } from "@/types/notification";
+import type { Notification } from "@/types/notification";
 import ClearAllNotificationsDialog from "@/components/notifications/clearAllNotificationsDialog";
 import NotificationList from "@/components/notifications/notificationList";
 
@@ -44,16 +43,50 @@ export default function NotificationDialog() {
     (state) => state.setSelectedConversation
   );
 
-  useEffect(() => {
-    const handleNewNotification = (notification: Notification) => {
-      addIncomingNotification(queryClient, notification);
-    };
+  
+useEffect(() => {
+  const handleNewNotification = (notification: Notification) => {
+    // Keep your existing in-app notification behavior.
+    addIncomingNotification(queryClient, notification);
 
-    socket.on("newNotification", handleNewNotification);
-    return () => {
-      socket.off("newNotification", handleNewNotification);
+    // Show desktop notification only when the tab is hidden.
+    if (document.visibilityState === "visible") {
+      return;
+    }
+
+    // Check browser support and permission.
+    if (
+      !("Notification" in window) ||
+      Notification.permission !== "granted"
+    ) {
+      return;
+    }
+
+    const desktopNotification = new Notification(
+      notification.title || "New message",
+      {
+        body: notification.body,
+        icon: notification.sender.profilePic,
+        tag: `notification-${notification._id}`,
+      }
+    );
+
+    // Focus ChatApp when the user clicks the notification.
+    desktopNotification.onclick = () => {
+      window.focus();
+      desktopNotification.close();
+      setOpen(true);
     };
-  }, [queryClient]);
+    
+  };
+
+  socket.on("newNotification", handleNewNotification);
+
+  return () => {
+    socket.off("newNotification", handleNewNotification);
+  };
+}, [queryClient]);
+
 
   const notificationItems =
     notifications.data?.pages.flatMap((page) => page.notifications) ?? [];

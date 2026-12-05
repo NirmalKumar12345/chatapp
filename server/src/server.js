@@ -1,12 +1,12 @@
-import dotenv from 'dotenv';
+import "dotenv/config";
 import connectDB from './config/db.js';
 import http from 'http';
 import {Server} from 'socket.io';
 import { socketHandler } from './socket/socket.js';
 import app from './app.js'
+import "./utils/webPush.js";
 
 
-dotenv.config();
 
 await connectDB();
 export let io;

@@ -77,6 +77,7 @@ export default function NotificationList({
           <Button
             variant="ghost"
             size="sm"
+            className="cursor-pointer"
             disabled={isFetchingNextPage}
             onClick={onLoadMore}
           >
