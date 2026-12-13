@@ -1,6 +1,5 @@
-import { success } from "zod";
 import Notification from "../models/notification.js";
-import message from "../models/message.js";
+import PushSubscription from "../models/pushSubscription.js";
 
 export const getNotifications = async(req,res,next)=>{
 try{
@@ -138,4 +137,62 @@ export const markAllNotificationAsRead = async(req,res,next)=>{
     }catch(error){
     next(error)
 }
+}
+
+export const subscribeToPushNotifications = async(req,res,next)=>{
+    try{
+    const {endpoint,keys,expirationTime}=req.body;
+    if(!endpoint || !keys?.p256dh || !keys?.auth){
+        return res.status(400).json({
+            success: false,
+            message: "Invalid push subscription"
+        })
+    }
+    const subscription = await PushSubscription.findOneAndUpdate(
+        {endpoint},
+        {
+            user: req.user._id,
+            endpoint,
+            expirationTime: expirationTime || null,
+            keys:{
+                p256dh: keys.p256dh,
+                auth: keys.auth
+            }
+        },
+        {
+            upsert: true,
+            new: true,
+            runValidators: true
+        }
+    );
+    return res.status(201).json({
+        success: true,
+        message: "Push Subscription saved successfully",
+        subscriptionId: subscription._id
+    })
+    }catch(error){
+    next(error)
+    }
+}
+
+export const unSubscribeFromPushNotifications = async(req,res,next)=>{
+    try{
+     const {endpoint} =req.body;
+     if(!endpoint){
+        return res.status(400).json({
+            success: false,
+            message: "Subscription endpoint is required"
+        })
+     }
+     await PushSubscription.findOneAndDelete({
+        user: req.user._id,
+        endpoint
+     })
+     return res.status(200).json({
+        success: true,
+        message: "Push subscription removed successfully"
+     })
+    }catch(error){
+        next(error)
+    }
 }

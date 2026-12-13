@@ -1,6 +1,6 @@
 import express from "express";
 import protect from "../middleware/auth.middleware.js";
-import { clearAllNotifications, deleteNotification, getNotifications, getUnreadCount, markAllNotificationAsRead, markNotificationAsRead } from "../controllers/notification.Controller.js";
+import { clearAllNotifications, deleteNotification, getNotifications, getUnreadCount, markAllNotificationAsRead, markNotificationAsRead, subscribeToPushNotifications, unSubscribeFromPushNotifications } from "../controllers/notification.Controller.js";
 
 const router = express.Router();
 
@@ -10,5 +10,7 @@ router.patch("/read-all",protect,markAllNotificationAsRead);
 router.patch("/:notificationId/read",protect,markNotificationAsRead);
 router.delete("/clear-all",protect,clearAllNotifications);
 router.delete("/:notificationId",protect,deleteNotification);
+router.post("/subscribe",protect,subscribeToPushNotifications);
+router.delete("/unsubscribe",protect,unSubscribeFromPushNotifications);
 
 export default router;
