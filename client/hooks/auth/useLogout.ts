@@ -13,7 +13,7 @@ export const useLogout =()=>{
     return useMutation({
         mutationFn: logout,
         onSuccess:()=>{
-            logoutFormStore();
+            logoutFormStore(true);
             setSelectedConversation(null);
             sessionStorage.clear();
             localStorage.removeItem("token");

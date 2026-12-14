@@ -2,7 +2,7 @@ import Conversation from "../models/conversation.js";
 import Message from "../models/message.js";
 import { getReceiverSocketId } from "../socket/socket.js";
 import { io } from "../server.js";
-import { success } from "zod";
+import { sendPushNotificationToUser } from "../utils/sendPushNotification.js";
 import Notification from "../models/notification.js";
 
 export const sendMessage = async (req,res,next)=>{
@@ -89,6 +89,15 @@ try {
             "newNotification",
             notification
         )
+    }
+    if(!receiverSocketId){
+        await sendPushNotificationToUser(receiverId,{
+            title: notification.title,
+            body: notification.body,
+            notificationId: notification._id.toString(),
+            conversationId: conversationId.toString(),
+            url: '/chat'
+        })
     }
 }catch(notificationError){
     console.error('Notification creation error:',notificationError)
