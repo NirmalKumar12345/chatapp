@@ -5,6 +5,7 @@ import {
   SingleNotificationResponse,
   UnreadCountResponse,
 } from "@/types/notification";
+import { PushSubscriptionPayload, PushSubscriptionResponse } from "@/types/pushSucription";
 
 export const getNotifications = async (
   page = 1
@@ -48,3 +49,26 @@ export const clearAllNotifications =
     const response = await axiosInstance.delete("/notifications/clear-all");
     return response.data;
   };
+
+export const subscribeToPushNotifications = async (
+  subscription: PushSubscriptionPayload
+): Promise<PushSubscriptionResponse> => {
+  const response = await axiosInstance.post(
+    "/notifications/subscribe",
+    subscription
+  );
+  return response.data;
+};
+
+export const unSubscribeFromPushNotifications = async (
+  endpoint: string
+): Promise<{ success: boolean; message: string }> => {
+  const response = await axiosInstance.delete(
+    "/notifications/unsubscribe",
+    {
+      data: { endpoint },
+    }
+  );
+
+  return response.data;
+};

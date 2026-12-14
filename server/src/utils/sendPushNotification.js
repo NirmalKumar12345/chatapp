@@ -29,12 +29,18 @@ export const sendPushNotificationToUser = async(userId,payload)=>{
             console.log("Push Notification sent:",subscription._id.toString());
         }catch(error){
             console.error("Push delivery failed:",error.statusCode || error);
-            if(error.statusCode===404 || error.statusCode===410){
-                await PushSubscription.findByIdAndDelete(subscription._id);
-                console.log("Expired push subscription removed:",
-                    subscription._id.toString()
-                )
-            }
+            if (error.statusCode === 404 || error.statusCode === 410) {
+    try {
+        await PushSubscription.findByIdAndDelete(subscription._id);
+
+        console.log(
+            "Expired push subscription removed:",
+            subscription._id.toString()
+        );
+    } catch (deleteError) {
+        console.error("Failed to remove expired subscription:", deleteError);
+    }
+}
         }
             })
         );

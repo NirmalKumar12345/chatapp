@@ -7,6 +7,7 @@ interface AuthState {
   isAuthenticated: boolean;
   isLoading: boolean;
   isLoggedOut: boolean;
+  isManualLogout: boolean;
   hasCheckedAuth: boolean;
   onlineUsers: string[];
   setLoading: (loading: boolean)=> void;
@@ -15,7 +16,7 @@ interface AuthState {
   setHasCheckedAuth: (checked: boolean) => void;
   setOnlineUsers: (users: string[]) => void;
   setIsLoggedOut: (value: boolean) => void;
-  logout: () => void;
+  logout: (isManual?: boolean) => void;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -24,6 +25,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   isAuthenticated: false,
   isLoading: false,
   isLoggedOut: false,
+  isManualLogout: false,
   hasCheckedAuth: false,
   onlineUsers: [],
   setOnlineUsers: (users) =>
@@ -51,16 +53,18 @@ export const useAuthStore = create<AuthState>((set) => ({
       hasCheckedAuth: checked,
     }),
   setIsLoggedOut: (value) =>
-    set({
+    set((state) => ({
       isLoggedOut: value,
-    }),
-  logout: () =>
+      isManualLogout: value ? state.isManualLogout : false,
+    })),
+  logout: (isManual = false) =>
     set({
       user: null,
       accessToken: null,
       isAuthenticated: false,
       hasCheckedAuth: true,
       isLoggedOut: true,
+      isManualLogout: isManual,
       onlineUsers: [],
     }),
 }));

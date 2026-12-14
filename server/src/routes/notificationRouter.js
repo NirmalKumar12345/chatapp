@@ -9,8 +9,8 @@ router.get("/unread-count",protect,getUnreadCount);
 router.patch("/read-all",protect,markAllNotificationAsRead);
 router.patch("/:notificationId/read",protect,markNotificationAsRead);
 router.delete("/clear-all",protect,clearAllNotifications);
-router.delete("/:notificationId",protect,deleteNotification);
 router.post("/subscribe",protect,subscribeToPushNotifications);
 router.delete("/unsubscribe",protect,unSubscribeFromPushNotifications);
+router.delete("/:notificationId",protect,deleteNotification);
 
 export default router;

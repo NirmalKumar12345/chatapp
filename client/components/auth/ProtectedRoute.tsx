@@ -19,15 +19,28 @@ export default function ProtectedRoute({
     accessToken,
     isLoading,
     hasCheckedAuth,
+    isManualLogout,
   } = useAuthStore();
 
   useEffect(() => {
     if (!hasCheckedAuth || isLoading) return;
 
     if (!user || !accessToken) {
-      router.replace("/login");
+      if (isManualLogout) {
+        router.replace("/login");
+        return;
+      }
+
+      const currentUrl =
+        typeof window === "undefined"
+          ? "/chat"
+          : `${window.location.pathname}${window.location.search}${window.location.hash}`;
+
+      router.replace(
+        `/login?returnTo=${encodeURIComponent(currentUrl)}`
+      );
     }
-  }, [user, accessToken, isLoading, hasCheckedAuth, router]);
+  }, [user, accessToken, isLoading, hasCheckedAuth, isManualLogout, router]);
 
   if (isLoading || !hasCheckedAuth) {
     return (

@@ -14,6 +14,7 @@ import {
 } from "@/hooks/notifications/useNotifications";
 import { getConversations } from "@/services/conversation.service";
 import { socket } from "@/lib/socket";
+import { areDesktopNotificationsDisabled } from "@/lib/desktopNotificationPreference";
 import { useChatStore } from "@/store/chatStore";
 import { Button } from "@/components/ui/button";
 import {
@@ -51,6 +52,10 @@ useEffect(() => {
 
     // Show desktop notification only when the tab is hidden.
     if (document.visibilityState === "visible") {
+      return;
+    }
+
+    if (areDesktopNotificationsDisabled()) {
       return;
     }
 

@@ -36,27 +36,42 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 
-  const targetUrl = new URL(
-    event.notification.data?.url || "/",
-    self.location.origin
-  ).href;
+  const { url = "/", conversationId } =
+    event.notification.data || {};
+
+  let targetUrl = new URL(url || "/", self.location.origin);
+
+  // Older notifications may contain the app root. Send those to the
+  // protected chat route instead of the public login redirect.
+  if (targetUrl.pathname === "/") {
+    targetUrl = new URL("/chat", self.location.origin);
+  }
+
+  if (conversationId) {
+    targetUrl.searchParams.set("conversationId", conversationId);
+  }
 
   event.waitUntil(
     clients.matchAll({
       type: "window",
       includeUncontrolled: true,
-    }).then((clientList) => {
-      for (const client of clientList) {
-        if (client.url.startsWith(self.location.origin)) {
-          return client.focus().then(() => {
-            if ("navigate" in client) {
-              return client.navigate(targetUrl);
-            }
-          });
-        }
+    }).then(async (clientList) => {
+      const existingClient = clientList.find(
+        (client) =>
+          new URL(client.url).origin === self.location.origin
+      );
+
+      if (existingClient) {
+        const navigatedClient = await existingClient.navigate(
+          targetUrl.href
+        );
+
+        return (navigatedClient || existingClient).focus();
       }
 
-      return clients.openWindow(targetUrl);
+      return clients.openWindow(targetUrl.href);
     })
   );
 });
+
+

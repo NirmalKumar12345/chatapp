@@ -1,10 +1,55 @@
+
 "use client";
 
+import { useEffect } from "react";
+import { usePathname, useRouter } from "next/navigation";
+
 import { useConversations } from "@/hooks/conversations/useConversations";
+import { useChatStore } from "@/store/chatStore";
 import ConversationItem from "../chat/conversationItem";
 
 export default function ConversationList() {
   const { data, isLoading, isError } = useConversations();
+
+  const setSelectedConversation = useChatStore(
+    (state) => state.setSelectedConversation
+  );
+
+  const router = useRouter();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    if (isLoading || !data?.conversations?.length) return;
+
+    // Read the conversation ID from the notification URL.
+    const currentUrl = new URL(window.location.href);
+    const conversationId = currentUrl.searchParams.get("conversationId");
+
+    if (!conversationId) return;
+
+    // Find the matching conversation.
+    const conversation = data.conversations.find(
+      (item) => item._id === conversationId
+    );
+
+    if (!conversation) return;
+
+    // Open the selected conversation.
+    setSelectedConversation(conversation);
+
+    // Remove conversationId from the URL.
+    currentUrl.searchParams.delete("conversationId");
+
+    const cleanUrl = `${pathname}${currentUrl.search}${currentUrl.hash}`;
+
+    router.replace(cleanUrl, { scroll: false });
+  }, [
+    data?.conversations,
+    isLoading,
+    pathname,
+    router,
+    setSelectedConversation,
+  ]);
 
   if (isLoading) {
     return (
