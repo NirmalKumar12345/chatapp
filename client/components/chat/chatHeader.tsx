@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { format, isToday, isYesterday } from "date-fns";
 import { AlignLeft, AtSign, Mail, Phone, User } from "lucide-react";
 
 import { useAuthStore } from "@/store/authStore";
 import { useChatStore } from "@/store/chatStore";
+import { useConversations } from "@/hooks/conversations/useConversations";
 import { useUserProfileById } from "@/hooks/users/useUserProfile";
 import {
   Dialog,
@@ -16,12 +18,31 @@ import {
 } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 
+const formatLastSeen = (lastSeen?: string | Date | null) => {
+  if (!lastSeen) return "Offline";
+
+  const date = lastSeen instanceof Date ? lastSeen : new Date(lastSeen);
+  if (Number.isNaN(date.getTime())) return "Offline";
+
+  const time = format(date, "h:mm a");
+
+  if (isToday(date)) return `Last seen today at ${time}`;
+  if (isYesterday(date)) return `Last seen yesterday at ${time}`;
+
+  return `Last seen ${format(date, "MMM d, yyyy")} at ${time}`;
+};
+
 export default function ChatHeader() {
   const { selectedConversation, isTyping } = useChatStore();
   const { user, onlineUsers } = useAuthStore();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const { data: conversationsData } = useConversations();
+  const conversation =
+    conversationsData?.conversations.find(
+      (item) => item._id === selectedConversation?._id
+    ) ?? selectedConversation;
 
-  const participant = selectedConversation?.participants.find(
+  const participant = conversation?.participants.find(
     (p) => p._id !== user?._id
   );
   const isOnline = onlineUsers.includes(participant?._id || "");
@@ -82,7 +103,11 @@ export default function ChatHeader() {
                 isTyping ? "text-green-500" : "text-muted-foreground"
               }`}
             >
-              {isTyping ? "Typing..." : isOnline ? "Online" : "Offline"}
+              {isTyping
+                ? "Typing..."
+                : isOnline
+                  ? "Online"
+                  : formatLastSeen(participant.lastSeen)}
             </span>
           </span>
         </button>

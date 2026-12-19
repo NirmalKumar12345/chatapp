@@ -7,7 +7,7 @@ export interface User {
   profilePic: string;
   bio: string;
   isOnline: boolean;
-  lastSeen: Date;
+  lastSeen?: string | Date | null;
 }
 
 export type UserProfileUpdate = Partial<Pick<User, "name" | "username" | "bio">>;
