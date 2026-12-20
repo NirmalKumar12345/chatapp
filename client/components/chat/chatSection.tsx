@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useChatStore } from "@/store/chatStore";
 import ChatHeader from "./chatHeader";
 import MessageInput from "./messageInput";
@@ -11,17 +12,30 @@ import { useTyping } from "@/hooks/socket/useTyping";
 
 export default function ChatSection() {
   const { selectedConversation } = useChatStore();
+  const conversationId = selectedConversation?._id;
+  const [search, setSearch] = useState<{
+    conversationId: string | null;
+    query: string;
+  }>({ conversationId: null, query: "" });
+  const searchQuery =
+    search.conversationId === conversationId ? search.query : "";
   useSocket();
   useReceiverMessage();
   useTyping();
+
   if (!selectedConversation) {
     return <EmptyChat />;
   }
   return (
     <div className="flex h-full flex-col">
-      <ChatHeader />
+      <ChatHeader
+        searchQuery={searchQuery}
+        onSearchQueryChange={(query) =>
+          setSearch({ conversationId: conversationId ?? null, query })
+        }
+      />
 
-      <MessageList />
+      <MessageList searchQuery={searchQuery} />
 
       <MessageInput key={selectedConversation._id} />
     </div>

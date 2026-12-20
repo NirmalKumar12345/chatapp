@@ -1,6 +1,7 @@
 
 import ConversationList from "./conversationList";
 import LogoutButton from "./logoutButton";
+import MessageSearch from "./messageSearch";
 import SearchBar from "./searchbar";
 import SidebarHeader from "./sidebarHeader";
 
@@ -10,7 +11,8 @@ export default function Sidebar() {
     <aside className="flex h-full flex-col">
       <SidebarHeader />
 
-      <div className="p-4">
+      <div className="space-y-3 p-4">
+        <MessageSearch />
         <SearchBar />
       </div>
 

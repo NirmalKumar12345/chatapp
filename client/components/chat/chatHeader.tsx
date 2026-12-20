@@ -3,12 +3,21 @@
 import { useState } from "react";
 import Image from "next/image";
 import { format, isToday, isYesterday } from "date-fns";
-import { AlignLeft, AtSign, Mail, Phone, User } from "lucide-react";
+import {
+  AlignLeft,
+  AtSign,
+  Mail,
+  Phone,
+  Search,
+  User,
+  X,
+} from "lucide-react";
 
 import { useAuthStore } from "@/store/authStore";
 import { useChatStore } from "@/store/chatStore";
 import { useConversations } from "@/hooks/conversations/useConversations";
 import { useUserProfileById } from "@/hooks/users/useUserProfile";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -17,6 +26,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
+
+interface ChatHeaderProps {
+  searchQuery: string;
+  onSearchQueryChange: (query: string) => void;
+}
 
 const formatLastSeen = (lastSeen?: string | Date | null) => {
   if (!lastSeen) return "Offline";
@@ -32,10 +46,14 @@ const formatLastSeen = (lastSeen?: string | Date | null) => {
   return `Last seen ${format(date, "MMM d, yyyy")} at ${time}`;
 };
 
-export default function ChatHeader() {
+export default function ChatHeader({
+  searchQuery,
+  onSearchQueryChange,
+}: ChatHeaderProps) {
   const { selectedConversation, isTyping } = useChatStore();
   const { user, onlineUsers } = useAuthStore();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const { data: conversationsData } = useConversations();
   const conversation =
     conversationsData?.conversations.find(
@@ -58,10 +76,10 @@ export default function ChatHeader() {
 
   return (
     <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
-      <div className="flex items-center justify-between border-b px-5 py-[7px]">
+      <div className="flex items-center justify-between gap-2 border-b px-5 py-[7px]">
         <button
           type="button"
-          className="flex cursor-pointer items-center gap-3 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
           onClick={() => setIsProfileOpen(true)}
           aria-label={`View ${participant.name}'s profile`}
         >
@@ -111,6 +129,43 @@ export default function ChatHeader() {
             </span>
           </span>
         </button>
+        <div className="flex shrink-0 items-center gap-1">
+          {isSearchOpen && (
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => onSearchQueryChange(event.target.value)}
+              placeholder="Search this conversation..."
+              aria-label="Search messages in this conversation"
+              className="h-9 w-36 rounded-md border bg-background px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-48"
+            />
+          )}
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={isSearchOpen ? "Close message search" : "Search messages"}
+                  onClick={() => {
+                    if (isSearchOpen) onSearchQueryChange("");
+                    setIsSearchOpen(!isSearchOpen);
+                  }}
+                >
+                  {isSearchOpen ? (
+                    <X className="size-4" />
+                  ) : (
+                    <Search className="size-4" />
+                  )}
+                </Button>
+              }
+            />
+            <TooltipContent>
+              <p>{isSearchOpen ? "Close search" : "Search messages"}</p>
+            </TooltipContent>
+          </Tooltip>
+        </div>
       </div>
 
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">

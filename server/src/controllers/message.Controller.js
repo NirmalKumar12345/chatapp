@@ -332,3 +332,80 @@ if(result.modifiedCount===0){
         next(error)
     }
 }
+
+export const searchMessages= async(req,res,next)=>{
+    try{
+    const query = typeof  req.query.q === "string"
+    ? req.query.q.trim()
+    : "";    
+    const page = req.query.page === undefined ? 1 : Number(req.query.page);
+    if (!Number.isInteger(page) || page < 1) {
+  return res.status(400).json({
+    success: false,
+    message: "Page must be a positive integer",
+  });
+}
+    const limit = 20;  
+    if(!query || query.length > 100){
+        return res.status(400).json({
+            success: false,
+            message: "Search query must be between 1 and 100 characters"
+        })
+    }
+    const conversationIds = await Conversation.distinct("_id",{
+        participants: req.user._id,
+    });
+    const escapeRegex = (value) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const requestedConversationId = typeof req.query.conversationId === "string"
+    ? req.query.conversationId
+    : null;
+    if (requestedConversationId && !conversationIds.some(
+        (id)=>id.toString()===requestedConversationId
+    )){
+        return res.status(400).json({
+            success: false,
+            message: "Invalid conversation ID"
+        })
+    }
+    const conversationFilter = requestedConversationId
+    ? {conversation: requestedConversationId}
+    : {conversation: {$in: conversationIds}};
+    const filter = {
+        ...conversationFilter,
+        deleted: {$ne: true},
+        text: {
+            $regex: `\\b${escapeRegex(query)}`,
+            $options: "i"
+        },
+    }
+    const [results,totalResults]= await Promise.all([
+        Message.find(filter)
+        .populate("sender","name profilePic")
+        .populate({
+            path: "conversation",
+            select: "participants",
+            populate: {
+                path: "participants",
+                select: "name profilePic"
+            }
+        })
+        .sort({createdAt:-1})
+        .skip((page-1)*limit)
+        .limit(limit),
+        Message.countDocuments(filter),
+    ])
+    return res.status(200).json({
+        success: true,
+        page,
+        limit,
+        totalResults,
+        totalPages: Math.ceil(totalResults / limit),
+        results
+    })
+
+}catch(error){
+    next(error)
+}
+
+}

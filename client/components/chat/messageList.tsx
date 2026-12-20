@@ -3,7 +3,10 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useMarkMessageAsRead } from "@/hooks/messages/useMarkMessageAsRead";
 import { useMessages } from "@/hooks/messages/useMessages";
+import { useSearchMessages } from "@/hooks/messages/useSearchMessages";
+import { useDebounce } from "@/hooks/common/useDebounce";
 import { useChatStore } from "@/store/chatStore";
+import { Message } from "@/types/message";
 import MessageBubble from "./messageBubble";
 import { useAutoScroll } from "@/hooks/messages/useAutoScroll";
 import { format, isToday, isYesterday } from "date-fns";
@@ -18,7 +21,13 @@ import {
 } from "@/components/ui/message-scroller";
 import { Marker, MarkerContent } from "@/components/ui/marker";
 
-export default function MessageList() {
+interface MessageListProps {
+  searchQuery: string;
+}
+
+export default function MessageList({
+  searchQuery,
+}: MessageListProps) {
   const {
     selectedConversation,
     shouldScrollToBottom,
@@ -32,13 +41,36 @@ export default function MessageList() {
     mutate: markMessagesAsRead,
   } = useMarkMessageAsRead();
   const {
-    data,
-    isLoading,
-    isError,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-  } = useMessages(selectedConversation?._id);
+    data: historyData,
+    isLoading: isHistoryLoading,
+    isError: isHistoryError,
+    fetchNextPage: fetchNextHistoryPage,
+    hasNextPage: hasMoreHistory,
+    isFetchingNextPage: isFetchingNextHistoryPage,
+  } = useMessages(selectedConversation?._id, !searchQuery.trim());
+  const normalizedSearchQuery = searchQuery.trim();
+  const debouncedSearchQuery = useDebounce(normalizedSearchQuery, 350);
+  const isSearching = normalizedSearchQuery.length > 0;
+  const isWaitingForSearch = normalizedSearchQuery !== debouncedSearchQuery;
+  const {
+    data: searchData,
+    isLoading: isSearchLoading,
+    isError: isSearchError,
+    fetchNextPage: fetchNextSearchPage,
+    hasNextPage: hasMoreSearchResults,
+    isFetchingNextPage: isFetchingNextSearchPage,
+  } = useSearchMessages(debouncedSearchQuery, selectedConversation?._id);
+  const isLoading = isSearching
+    ? isWaitingForSearch || isSearchLoading
+    : isHistoryLoading;
+  const isError = isSearching ? isSearchError : isHistoryError;
+  const fetchNextPage = isSearching
+    ? fetchNextSearchPage
+    : fetchNextHistoryPage;
+  const hasNextPage = isSearching ? hasMoreSearchResults : hasMoreHistory;
+  const isFetchingNextPage = isSearching
+    ? isFetchingNextSearchPage
+    : isFetchingNextHistoryPage;
   const {
     containerRef,
     topRef,
@@ -70,7 +102,7 @@ export default function MessageList() {
     markMessagesAsRead,
   ]);
 useEffect(() => {
-  if (!highlightedMessageId) return;
+  if (!highlightedMessageId || isLoading || isFetchingNextPage) return;
 
   const findAndScrollToMessage = () => {
     const messageElement = document.querySelector(
@@ -97,9 +129,14 @@ useEffect(() => {
       };
     }
 
-    if (hasNextPage && !isFetchingNextPage) {
+    if (hasNextPage) {
       jumpingToMessageRef.current = true;
-      fetchNextPage();
+      fetchNextPage().then((result) => {
+        if (result.isError) {
+          setHighlightedMessageId(null);
+          jumpingToMessageRef.current = false;
+        }
+      });
     } else if (!hasNextPage) {
       setHighlightedMessageId(null);
       jumpingToMessageRef.current = false;
@@ -113,17 +150,32 @@ useEffect(() => {
   };
 }, [
   highlightedMessageId,
+  isLoading,
   hasNextPage,
   isFetchingNextPage,
   fetchNextPage,
   setHighlightedMessageId,
 ]);
   // Merge all pages
-  const messages = useMemo(() => {
+  const messages = useMemo<Message[]>(() => {
+    if (isSearching) {
+      return (
+        searchData?.pages
+          .flatMap((page) => page.results)
+          .slice()
+          .reverse()
+          .map(({ conversation, ...message }) => ({
+            ...message,
+            conversation: conversation._id,
+            replyTo: null,
+          })) ?? []
+      );
+    }
+
     const seen = new Set<string>();
 
     return (
-      data?.pages
+      historyData?.pages
         .slice()
         .reverse()
         .flatMap((page) => page.messages)
@@ -134,8 +186,34 @@ useEffect(() => {
           return true;
         }) ?? []
     );
-  }, [data]);
+  }, [historyData, isSearching, searchData]);
   const hasScrolledInitially = useRef(false);
+  const lastScrolledSearchQueryRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!isSearching) {
+      lastScrolledSearchQueryRef.current = null;
+      return;
+    }
+
+    if (
+      isLoading ||
+      !messages.length ||
+      lastScrolledSearchQueryRef.current === debouncedSearchQuery
+    ) {
+      return;
+    }
+
+    lastScrolledSearchQueryRef.current = debouncedSearchQuery;
+    requestAnimationFrame(() => scrollToBottom("auto"));
+  }, [
+    debouncedSearchQuery,
+    isLoading,
+    isSearching,
+    messages.length,
+    scrollToBottom,
+  ]);
+
   /**
    * Infinite Scroll
    */
@@ -273,6 +351,18 @@ useEffect(() => {
     );
   }
 
+  if (isSearching && !messages.length) {
+    return (
+      <div className="flex min-h-0 flex-1 items-center justify-center px-4">
+        <Marker variant="border" className="max-w-xs justify-center py-3">
+          <MarkerContent>
+            No messages match this search in this conversation.
+          </MarkerContent>
+        </Marker>
+      </div>
+    );
+  }
+
   if (!messages.length) {
     return (
       <div className="flex min-h-0 flex-1 items-center justify-center px-4">
@@ -310,9 +400,20 @@ useEffect(() => {
               aria-hidden="true"
             />
 
+            {isSearching && (
+              <p className="text-center text-xs text-muted-foreground">
+                {searchData?.pages[0]?.totalResults ?? 0} matching message
+                {(searchData?.pages[0]?.totalResults ?? 0) === 1 ? "" : "s"}
+              </p>
+            )}
+
             {isFetchingNextPage && (
               <Marker variant="separator" className="py-2">
-                <MarkerContent>Loading older messages...</MarkerContent>
+                <MarkerContent>
+                  {isSearching
+                    ? "Loading more matching messages..."
+                    : "Loading older messages..."}
+                </MarkerContent>
               </Marker>
             )}
 

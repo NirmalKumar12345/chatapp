@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
-import { Copy, Check, CheckCheck, MoreVertical, Pencil, Trash2, Reply, User } from "lucide-react";
+import { Copy, Check, CheckCheck, MoreVertical, Pencil, Trash2, Reply } from "lucide-react";
 import { format } from "date-fns";
 
 import { Message as ChatMessage } from "@/types/message";
@@ -19,7 +18,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   Message as MessageRow,
-  MessageAvatar,
   MessageContent,
   MessageFooter,
 } from "@/components/ui/message";
