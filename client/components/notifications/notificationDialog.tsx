@@ -193,9 +193,9 @@ useEffect(() => {
                   Mark all read
                 </Button>
                 <Button
-                  variant="ghost"
+                  variant="secondary"
                   size="sm"
-                  className="cursor-pointer bg-gray-200 hover:bg-destructive/10 hover:text-destructive"
+                  className="cursor-pointer hover:bg-destructive/15 hover:text-destructive"
                   disabled={totalNotifications === 0 || clearAll.isPending}
                   onClick={() => setClearAllConfirmationOpen(true)}
                 >
