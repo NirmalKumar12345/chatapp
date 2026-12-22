@@ -1,8 +1,9 @@
 "use client";
 
-import { LoaderCircle } from "lucide-react";
+import { BellOff, LoaderCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Notification } from "@/types/notification";
 import NotificationItem from "@/components/notifications/notificationItem";
 
@@ -37,9 +38,25 @@ export default function NotificationList({
     <>
       <div className="max-h-[min(60dvh,28rem)] space-y-1 overflow-y-auto">
         {isLoading && (
-          <p className="py-8 text-center text-sm text-muted-foreground">
-            Loading notifications...
-          </p>
+          <div
+            className="space-y-2 py-2"
+            role="status"
+            aria-label="Loading notifications"
+          >
+            {Array.from({ length: 4 }).map((_, index) => (
+              <div
+                key={index}
+                className="flex items-start gap-3 rounded-lg p-2.5"
+              >
+                <Skeleton className="size-9 shrink-0 rounded-full" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <Skeleton className="h-3.5 w-36" />
+                  <Skeleton className="h-3 w-52 max-w-full" />
+                </div>
+                <Skeleton className="h-3 w-12 shrink-0" />
+              </div>
+            ))}
+          </div>
         )}
 
         {isError && (
@@ -54,9 +71,15 @@ export default function NotificationList({
         )}
 
         {!isLoading && !isError && items.length === 0 && (
-          <p className="py-8 text-center text-sm text-muted-foreground">
-            You&apos;re all caught up.
-          </p>
+          <div className="flex flex-col items-center justify-center gap-2 py-10 text-center">
+            <div className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
+              <BellOff className="size-5" />
+            </div>
+            <p className="text-sm font-medium">You&apos;re all caught up</p>
+            <p className="max-w-xs text-xs text-muted-foreground">
+              New message notifications will appear here.
+            </p>
+          </div>
         )}
 
         {items.map((notification) => (

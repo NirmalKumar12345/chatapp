@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Search } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import { useSearchUsers } from "@/hooks/users/useSearchUsers";
@@ -52,9 +53,13 @@ export default function SearchBar() {
       {debouncedSearch &&
         !isLoading &&
         data?.users?.length === 0 && (
-          <p className="text-sm text-muted-foreground">
-            No users found.
-          </p>
+          <div className="flex flex-col items-center gap-1 rounded-lg border border-dashed py-4 text-center text-muted-foreground">
+            <Search className="size-5" />
+            <p className="text-sm font-medium text-foreground">
+              No users found
+            </p>
+            <p className="text-xs">Try a different name or username.</p>
+          </div>
         )}
     </div>
   );

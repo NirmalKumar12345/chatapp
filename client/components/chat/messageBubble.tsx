@@ -147,14 +147,14 @@ export default function MessageBubble({
             className={`relative rounded-2xl px-3 py-2.5 ${message.deleted
               ? "bg-muted/70 text-muted-foreground"
               : isOwnMessage
-                ? "rounded-br-md bg-primary text-primary-foreground shadow-sm"
+                ? "rounded-br-md bg-primary text-primary-foreground shadow-sm dark:bg-blue-600 dark:text-white"
                 : "rounded-bl-md border border-border/70 bg-card text-card-foreground shadow-sm"
               }`}
           >
             {!message.deleted && (
               <DropdownMenu>
                 <DropdownMenuTrigger
-                  className="absolute right-1 top-1 cursor-pointer rounded-full p-1 opacity-100 transition-opacity hover:bg-black/10 sm:opacity-0 sm:group-hover/message:opacity-100 sm:focus-visible:opacity-100"
+                  className="absolute right-1 top-1 cursor-pointer rounded-full p-1 opacity-100 transition-opacity hover:bg-black/10 dark:hover:bg-white/15 sm:opacity-0 sm:group-hover/message:opacity-100 sm:focus-visible:opacity-100"
                   aria-label="Message options"
                 >
                   <MoreVertical className="size-4" />
@@ -206,7 +206,7 @@ export default function MessageBubble({
                     type="button"
                     onClick={handleReplyMessageClick}
                     className={`mb-2 block w-full max-w-full cursor-pointer rounded-r-md border-l-2 px-3 py-2 text-left transition-colors ${isOwnMessage
-                      ? "border-primary-foreground/70 bg-primary-foreground/10 hover:bg-primary-foreground/20"
+                      ? "border-primary-foreground/70 bg-primary-foreground/10 hover:bg-primary-foreground/20 dark:border-white/70 dark:bg-white/10 dark:hover:bg-white/20"
                       : "border-primary/70 bg-foreground/5 hover:bg-foreground/10"
                       }`}
                   >
@@ -222,18 +222,24 @@ export default function MessageBubble({
               </>
             )}
 
-            <MessageFooter className="mt-1 gap-1 px-0 text-[10px]">
+            <MessageFooter
+              className={`mt-1 gap-1 px-0 text-[10px] ${
+                !message.deleted && isOwnMessage
+                  ? "text-primary-foreground/75 dark:text-blue-100/80"
+                  : ""
+              }`}
+            >
               {!message.deleted && message.edited && (
-                <span className="opacity-70">edited</span>
+                <span>edited</span>
               )}
-              <span className="opacity-70">{formattedTime}</span>
+              <span>{formattedTime}</span>
               {!message.deleted && isOwnMessage &&
                 (message.read ? (
-                  <CheckCheck className="size-3.5 text-blue-400" />
+                  <CheckCheck className="size-3.5 text-blue-400 dark:text-sky-200" />
                 ) : message.delivered ? (
-                  <CheckCheck className="size-3.5 opacity-70" />
+                  <CheckCheck className="size-3.5" />
                 ) : (
-                  <Check className="size-3.5 opacity-70" />
+                  <Check className="size-3.5" />
                 ))}
             </MessageFooter>
           </div>

@@ -10,7 +10,9 @@ import { Message } from "@/types/message";
 import MessageBubble from "./messageBubble";
 import { useAutoScroll } from "@/hooks/messages/useAutoScroll";
 import { format, isToday, isYesterday } from "date-fns";
+import { AlertCircle, MessageCircle, SearchX } from "lucide-react";
 import DateSeparator from "./dateSeparator";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -332,43 +334,86 @@ useEffect(() => {
   if (!selectedConversation) return null;
 
   if (isLoading) {
+    const bubbleSkeletons = [
+      { own: false, width: "w-48 sm:w-64" },
+      { own: true, width: "w-40 sm:w-56" },
+      { own: false, width: "w-56 sm:w-72" },
+      { own: false, width: "w-36 sm:w-44" },
+      { own: true, width: "w-52 sm:w-64" },
+      { own: true, width: "w-32 sm:w-40" },
+    ];
+
     return (
-      <div className="flex min-h-0 flex-1 items-center justify-center px-4">
-        <Marker variant="border" className="max-w-xs justify-center py-3">
-          <MarkerContent>Loading your conversation...</MarkerContent>
-        </Marker>
+      <div
+        className="flex min-h-0 flex-1 flex-col justify-end gap-3 overflow-hidden bg-muted/15 px-4 py-5 md:px-6"
+        role="status"
+        aria-label="Loading messages"
+      >
+        {bubbleSkeletons.map((item, index) => (
+          <div
+            key={index}
+            className={`flex ${item.own ? "justify-end" : "justify-start"}`}
+          >
+            <Skeleton
+              className={`h-11 rounded-2xl ${item.width} ${
+                item.own ? "rounded-br-sm" : "rounded-bl-sm"
+              }`}
+            />
+          </div>
+        ))}
       </div>
     );
   }
 
   if (isError) {
     return (
-      <div className="flex min-h-0 flex-1 items-center justify-center px-4">
-        <Marker variant="border" className="max-w-xs justify-center py-3 text-destructive">
-          <MarkerContent>Unable to load messages.</MarkerContent>
-        </Marker>
+      <div
+        className="flex min-h-0 flex-1 items-center justify-center bg-muted/15 px-4"
+        role="alert"
+      >
+        <div className="flex max-w-xs flex-col items-center gap-2 text-center">
+          <div className="flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+            <AlertCircle className="size-6" />
+          </div>
+          <p className="text-sm font-medium text-destructive">
+            Unable to load messages
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Something went wrong while fetching this conversation.
+          </p>
+        </div>
       </div>
     );
   }
 
   if (isSearching && !messages.length) {
     return (
-      <div className="flex min-h-0 flex-1 items-center justify-center px-4">
-        <Marker variant="border" className="max-w-xs justify-center py-3">
-          <MarkerContent>
-            No messages match this search in this conversation.
-          </MarkerContent>
-        </Marker>
+      <div className="flex min-h-0 flex-1 items-center justify-center bg-muted/15 px-4">
+        <div className="flex max-w-xs flex-col items-center gap-2 text-center">
+          <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+            <SearchX className="size-6" />
+          </div>
+          <p className="text-sm font-medium">No matching messages</p>
+          <p className="text-xs text-muted-foreground">
+            Try a different keyword or clear your search.
+          </p>
+        </div>
       </div>
     );
   }
 
   if (!messages.length) {
     return (
-      <div className="flex min-h-0 flex-1 items-center justify-center px-4">
-        <Marker variant="border" className="max-w-xs justify-center py-3">
-          <MarkerContent>No messages yet. Send the first one.</MarkerContent>
-        </Marker>
+      <div className="flex min-h-0 flex-1 items-center justify-center bg-muted/15 px-4">
+        <div className="flex max-w-xs flex-col items-center gap-2 text-center">
+          <div className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <MessageCircle className="size-6" />
+          </div>
+          <p className="text-sm font-medium">No messages yet</p>
+          <p className="text-xs text-muted-foreground">
+            Send a message below to start the conversation.
+          </p>
+        </div>
       </div>
     );
   }

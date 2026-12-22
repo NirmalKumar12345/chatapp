@@ -5,6 +5,7 @@ import Image from "next/image";
 import { format, isToday, isYesterday } from "date-fns";
 import {
   AlignLeft,
+  ArrowLeft,
   AtSign,
   Mail,
   Phone,
@@ -18,6 +19,7 @@ import { useChatStore } from "@/store/chatStore";
 import { useConversations } from "@/hooks/conversations/useConversations";
 import { useUserProfileById } from "@/hooks/users/useUserProfile";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -50,7 +52,8 @@ export default function ChatHeader({
   searchQuery,
   onSearchQueryChange,
 }: ChatHeaderProps) {
-  const { selectedConversation, isTyping } = useChatStore();
+  const { selectedConversation, setSelectedConversation, isTyping } =
+    useChatStore();
   const { user, onlineUsers } = useAuthStore();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -76,59 +79,73 @@ export default function ChatHeader({
 
   return (
     <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
-      <div className="flex items-center justify-between gap-2 border-b px-5 py-[7px]">
-        <button
-          type="button"
-          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          onClick={() => setIsProfileOpen(true)}
-          aria-label={`View ${participant.name}'s profile`}
-        >
-          <div className="relative">
-            <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-muted">
+      <div className="flex items-center justify-between gap-2 border-b px-3 py-2 md:px-5 md:py-[7px]">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 md:gap-3">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="shrink-0 cursor-pointer md:hidden"
+            aria-label="Back to conversations"
+            onClick={() => setSelectedConversation(null)}
+          >
+            <ArrowLeft className="size-5" />
+          </Button>
+          <button
+            type="button"
+            className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            onClick={() => setIsProfileOpen(true)}
+            aria-label={`View ${participant.name}'s profile`}
+          >
+            <div className="relative shrink-0">
+              <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-muted md:h-12 md:w-12">
                 <Tooltip>
-            <TooltipTrigger
-              render={
-                <span className="flex cursor-pointer size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
-                  {participant.profilePic ? (
-                    <Image
-                  src={participant.profilePic}
-                  alt=""
-                  width={48}
-                  height={48}
-                  className="h-full w-full object-cover"
-                />
-                  ) : (
-                    <User className="size-6 text-muted-foreground" />
-                  )}
-                </span>
-              }
-            />
-            <TooltipContent>
-              <p>View profile</p>
-            </TooltipContent>
-          </Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <span className="flex size-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-muted md:size-12">
+                        {participant.profilePic ? (
+                          <Image
+                            src={participant.profilePic}
+                            alt=""
+                            width={48}
+                            height={48}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <User className="size-5 text-muted-foreground md:size-6" />
+                        )}
+                      </span>
+                    }
+                  />
+                  <TooltipContent>
+                    <p>View profile</p>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+
+              {isOnline && (
+                <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-background bg-green-500" />
+              )}
             </div>
 
-            {isOnline && (
-              <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-background bg-green-500" />
-            )}
-          </div>
-
-          <span>
-            <span className="block font-semibold">{participant.name}</span>
-            <span
-              className={`block text-sm transition-colors ${
-                isTyping ? "text-green-500" : "text-muted-foreground"
-              }`}
-            >
-              {isTyping
-                ? "Typing..."
-                : isOnline
-                  ? "Online"
-                  : formatLastSeen(participant.lastSeen)}
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-semibold">
+                {participant.name}
+              </span>
+              <span
+                className={`block truncate text-xs transition-colors md:text-sm ${
+                  isTyping ? "text-green-500" : "text-muted-foreground"
+                }`}
+              >
+                {isTyping
+                  ? "Typing..."
+                  : isOnline
+                    ? "Online"
+                    : formatLastSeen(participant.lastSeen)}
+              </span>
             </span>
-          </span>
-        </button>
+          </button>
+        </div>
         <div className="flex shrink-0 items-center gap-1">
           {isSearchOpen && (
             <input
@@ -137,7 +154,7 @@ export default function ChatHeader({
               onChange={(event) => onSearchQueryChange(event.target.value)}
               placeholder="Search this conversation..."
               aria-label="Search messages in this conversation"
-              className="h-9 w-36 rounded-md border bg-background px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-48"
+              className="h-9 w-32 rounded-md border bg-background px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-48"
             />
           )}
           <Tooltip>
@@ -200,9 +217,24 @@ export default function ChatHeader({
         </div>
 
         {isProfileLoading ? (
-          <p className="text-center text-sm text-muted-foreground">
-            Loading profile...
-          </p>
+          <div
+            className="grid gap-2"
+            role="status"
+            aria-label="Loading profile details"
+          >
+            {Array.from({ length: 3 }).map((_, index) => (
+              <div
+                key={index}
+                className="flex items-start gap-3 rounded-lg bg-muted/60 p-3"
+              >
+                <Skeleton className="mt-0.5 size-4 shrink-0 rounded" />
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <Skeleton className="h-3 w-14" />
+                  <Skeleton className="h-4 w-40" />
+                </div>
+              </div>
+            ))}
+          </div>
         ) : isProfileError ? (
           <p className="text-center text-sm text-destructive" role="alert">
             Could not load profile details.

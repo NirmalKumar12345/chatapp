@@ -1,6 +1,7 @@
 "use client";
 
 import { format } from "date-fns";
+import { SearchX } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -10,6 +11,7 @@ import { useConversations } from "@/hooks/conversations/useConversations";
 import { useAuthStore } from "@/store/authStore";
 import { useChatStore } from "@/store/chatStore";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { MessageSearchResult } from "@/types/message";
 
 export default function MessageSearch() {
@@ -68,17 +70,33 @@ export default function MessageSearch() {
           aria-label="Message search results"
         >
           {waitingForSearch || isLoading ? (
-            <p className="p-3 text-sm text-muted-foreground" role="status">
-              Searching messages...
-            </p>
+            <div
+              className="space-y-3 p-3"
+              role="status"
+              aria-label="Searching messages"
+            >
+              {Array.from({ length: 3 }).map((_, index) => (
+                <div key={index} className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <Skeleton className="h-3 w-32" />
+                    <Skeleton className="h-2.5 w-14" />
+                  </div>
+                  <Skeleton className="h-3.5 w-full" />
+                </div>
+              ))}
+            </div>
           ) : isError ? (
             <p className="p-3 text-sm text-destructive" role="alert">
               Could not search messages.
             </p>
           ) : results.length === 0 ? (
-            <p className="p-3 text-sm text-muted-foreground">
-              No matching messages.
-            </p>
+            <div className="flex flex-col items-center gap-1.5 px-4 py-6 text-center">
+              <SearchX className="size-6 text-muted-foreground" />
+              <p className="text-sm font-medium">No matching messages</p>
+              <p className="text-xs text-muted-foreground">
+                Try another word or phrase.
+              </p>
+            </div>
           ) : (
             <>
               <p className="border-b px-3 py-2 text-xs text-muted-foreground">
