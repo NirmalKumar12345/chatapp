@@ -29,10 +29,12 @@ export const uploadProfilePicture = async (
 };
 
 export const searchUsers = async (
-  search: string
+  search: string,
+  signal?: AbortSignal
 ): Promise<SearchUsersResponse> => {
   const response = await axiosInstance.get(
-    `/users?search=${search}`
+    `/users?search=${encodeURIComponent(search)}`,
+    { signal }
   );
 
   return response.data;

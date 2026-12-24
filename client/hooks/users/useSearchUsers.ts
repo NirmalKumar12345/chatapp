@@ -4,7 +4,7 @@ import { searchUsers } from "@/services/user.service";
 export const useSearchUsers = (search: string) => {
   return useQuery({
     queryKey: ["search-users", search],
-    queryFn: () => searchUsers(search),
+    queryFn: ({ signal }) => searchUsers(search, signal),
     enabled: search.trim().length > 0,
   });
 };

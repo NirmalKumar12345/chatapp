@@ -13,10 +13,12 @@ export const getMessage = async(conversationId: string,page=1): Promise<Messages
 export const searchMessages = async (
   query: string,
   page = 1,
-  conversationId?: string
+  conversationId?: string,
+  signal?: AbortSignal
 ): Promise<MessageSearchResponse> => {
   const response = await axiosInstance.get("/messages/search", {
     params: { q: query, page, conversationId },
+    signal,
   });
   return response.data;
 };

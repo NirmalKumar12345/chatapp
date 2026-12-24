@@ -1,19 +1,15 @@
-
 import ConversationList from "./conversationList";
 import LogoutButton from "./logoutButton";
-import MessageSearch from "./messageSearch";
-import SearchBar from "./searchbar";
 import SidebarHeader from "./sidebarHeader";
-
+import UnifiedSearch from "./unifiedSearch";
 
 export default function Sidebar() {
   return (
     <aside className="flex h-full flex-col">
       <SidebarHeader />
 
-      <div className="space-y-3 p-4">
-        <MessageSearch />
-        <SearchBar />
+      <div className="border-b px-3 py-2.5">
+        <UnifiedSearch />
       </div>
 
       <div className="flex-1 overflow-y-auto">
