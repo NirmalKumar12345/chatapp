@@ -15,8 +15,10 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDebounce } from "@/hooks/common/useDebounce";
 import {
   useConversations,
@@ -24,7 +26,6 @@ import {
 } from "@/hooks/conversations/useConversations";
 import { useSearchMessages } from "@/hooks/messages/useSearchMessages";
 import { useSearchUsers } from "@/hooks/users/useSearchUsers";
-import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
 import { useChatStore } from "@/store/chatStore";
 import { MessageSearchResult } from "@/types/message";
@@ -195,7 +196,7 @@ export default function UnifiedSearch() {
       onClick={() => handleSelectUser(user)}
       className="flex w-full cursor-pointer items-center gap-3 border-b border-border/50 px-3 py-2 text-left transition-colors last:border-b-0 hover:bg-accent focus-visible:bg-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
     >
-      <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
+      <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted ring-1 ring-border/50">
         {user.profilePic ? (
           <Image
             src={user.profilePic}
@@ -291,7 +292,7 @@ export default function UnifiedSearch() {
             SEARCH_TABS.find((tab) => tab.id === activeTab)?.placeholder ??
             "Search people or messages"
           }
-          className="h-9 rounded-xl border-border/70 bg-muted/40 pl-9 pr-8 text-sm shadow-none transition-colors hover:bg-muted/60 focus-visible:bg-background"
+          className="h-9 rounded-xl border-border/60 bg-background/70 pl-9 pr-8 text-sm shadow-none transition-colors hover:bg-background focus-visible:bg-background"
         />
         {search.length > 0 && (
           <button
@@ -305,40 +306,26 @@ export default function UnifiedSearch() {
         )}
       </div>
 
-      {/* Category Tabs */}
-      <div
-        role="tablist"
-        aria-label="Search categories"
-        className="grid grid-cols-3 gap-1 rounded-lg bg-muted/50 p-1"
+      {/* Category Tabs using shadcn Tabs */}
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => setActiveTab(value as SearchTab)}
       >
-        {SEARCH_TABS.map((tab) => {
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => setActiveTab(tab.id)}
-              className={cn(
-                "cursor-pointer rounded-md px-2.5 py-1 text-xs transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                isActive
-                  ? "bg-background font-medium text-foreground shadow-xs dark:bg-accent dark:text-accent-foreground"
-                  : "text-muted-foreground hover:bg-background/50 hover:text-foreground dark:hover:bg-accent/40"
-              )}
-            >
+        <TabsList className="grid h-8 w-full grid-cols-3 bg-muted/60 p-0.5">
+          {SEARCH_TABS.map((tab) => (
+            <TabsTrigger key={tab.id} value={tab.id} className="h-7 text-xs">
               {tab.label}
-            </button>
-          );
-        })}
-      </div>
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
       {/* Search Results Dropdown */}
       {query.length > 0 && (
         <div
-          role="tabpanel"
+          role="region"
           aria-label={`${activeTab} search results`}
-          className="absolute left-0 right-0 top-full mt-1.5 max-h-[min(26rem,calc(100dvh-11rem))] overflow-y-auto rounded-xl border bg-popover text-popover-foreground shadow-lg"
+          className="absolute left-0 right-0 top-full mt-1.5 max-h-[min(26rem,calc(100dvh-11rem))] overflow-y-auto rounded-xl border border-border/80 bg-popover text-popover-foreground shadow-xl"
         >
           {activeTab === "all" && (
             <>
@@ -373,13 +360,15 @@ export default function UnifiedSearch() {
                   {/* People Group */}
                   {(isUsersLoading || isUsersError || users.length > 0) && (
                     <div>
-                      <div className="flex items-center justify-between border-b bg-muted/30 px-3 py-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                      <div className="flex items-center justify-between border-b bg-muted/35 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                         <span className="flex items-center gap-1.5">
                           <Users className="size-3.5" />
                           People
                         </span>
                         {!isUsersLoading && !isUsersError && (
-                          <span>{users.length}</span>
+                          <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">
+                            {users.length}
+                          </Badge>
                         )}
                       </div>
                       {isUsersLoading ? (
@@ -402,13 +391,15 @@ export default function UnifiedSearch() {
                     isMessagesError ||
                     messages.length > 0) && (
                     <div>
-                      <div className="flex items-center justify-between border-y bg-muted/30 px-3 py-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground first:border-t-0">
+                      <div className="flex items-center justify-between border-y bg-muted/35 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground first:border-t-0">
                         <span className="flex items-center gap-1.5">
                           <MessageSquare className="size-3.5" />
                           Messages
                         </span>
                         {!isMessagesLoading && !isMessagesError && (
-                          <span>{totalMessageResults}</span>
+                          <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">
+                            {totalMessageResults}
+                          </Badge>
                         )}
                       </div>
                       {isMessagesLoading ? (

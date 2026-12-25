@@ -170,7 +170,7 @@ useEffect(() => {
 
         <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-hidden sm:max-w-md">
           <DialogHeader>
-            <div className="flex items-center justify-between gap-4 pr-8">
+            <div className="flex flex-col gap-3 pr-6 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:pr-8">
               <div className="space-y-1">
                 <DialogTitle>Notifications</DialogTitle>
                 <DialogDescription>

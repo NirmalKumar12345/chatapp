@@ -18,7 +18,9 @@ import { useAuthStore } from "@/store/authStore";
 import { useChatStore } from "@/store/chatStore";
 import { useConversations } from "@/hooks/conversations/useConversations";
 import { useUserProfileById } from "@/hooks/users/useUserProfile";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
@@ -79,7 +81,7 @@ export default function ChatHeader({
 
   return (
     <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
-      <div className="flex items-center justify-between gap-2 border-b px-3 py-2 md:px-5 md:py-[7px]">
+      <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border/80 bg-sidebar/95 px-3 backdrop-blur-md md:px-5">
         <div className="flex min-w-0 flex-1 items-center gap-1.5 md:gap-3">
           <Button
             type="button"
@@ -93,26 +95,28 @@ export default function ChatHeader({
           </Button>
           <button
             type="button"
-            className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className={`min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-xl px-1 py-0.5 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring md:gap-3 ${
+              isSearchOpen ? "hidden sm:flex" : "flex"
+            }`}
             onClick={() => setIsProfileOpen(true)}
             aria-label={`View ${participant.name}'s profile`}
           >
             <div className="relative shrink-0">
-              <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-muted md:h-12 md:w-12">
+              <div className="flex size-10 items-center justify-center overflow-hidden rounded-full bg-muted ring-1 ring-border/70">
                 <Tooltip>
                   <TooltipTrigger
                     render={
-                      <span className="flex size-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-muted md:size-12">
+                      <span className="flex size-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-muted">
                         {participant.profilePic ? (
                           <Image
                             src={participant.profilePic}
                             alt=""
-                            width={48}
-                            height={48}
-                            className="h-full w-full object-cover"
+                            width={44}
+                            height={44}
+                            className="size-full object-cover"
                           />
                         ) : (
-                          <User className="size-5 text-muted-foreground md:size-6" />
+                          <User className="size-5 text-muted-foreground md:size-5" />
                         )}
                       </span>
                     }
@@ -124,17 +128,21 @@ export default function ChatHeader({
               </div>
 
               {isOnline && (
-                <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-background bg-green-500" />
+                <span className="absolute bottom-0 right-0 size-3 rounded-full border-2 border-background bg-emerald-500" />
               )}
             </div>
 
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-semibold">
+              <span className="block truncate text-sm font-semibold md:text-[15px]">
                 {participant.name}
               </span>
               <span
-                className={`block truncate text-xs transition-colors md:text-sm ${
-                  isTyping ? "text-green-500" : "text-muted-foreground"
+                className={`block truncate text-xs transition-colors ${
+                  isTyping
+                    ? "font-medium text-emerald-600 dark:text-emerald-400"
+                    : isOnline
+                      ? "text-emerald-600/90 dark:text-emerald-400/90"
+                      : "text-muted-foreground"
                 }`}
               >
                 {isTyping
@@ -146,15 +154,20 @@ export default function ChatHeader({
             </span>
           </button>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
+        <div
+          className={`flex shrink-0 items-center gap-1.5 ${
+            isSearchOpen ? "flex-1 sm:flex-initial" : ""
+          }`}
+        >
           {isSearchOpen && (
-            <input
+            <Input
               type="search"
               value={searchQuery}
               onChange={(event) => onSearchQueryChange(event.target.value)}
-              placeholder="Search this conversation..."
+              placeholder="Search in chat..."
               aria-label="Search messages in this conversation"
-              className="h-9 w-32 rounded-md border bg-background px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-48"
+              autoFocus
+              className="h-8 w-full min-w-0 rounded-lg bg-muted/50 px-2.5 text-sm sm:w-52"
             />
           )}
           <Tooltip>
@@ -164,7 +177,10 @@ export default function ChatHeader({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  aria-label={isSearchOpen ? "Close message search" : "Search messages"}
+                  className="cursor-pointer rounded-xl"
+                  aria-label={
+                    isSearchOpen ? "Close message search" : "Search messages"
+                  }
                   onClick={() => {
                     if (isSearchOpen) onSearchQueryChange("");
                     setIsSearchOpen(!isSearchOpen);
@@ -187,14 +203,14 @@ export default function ChatHeader({
 
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Profile</DialogTitle>
+          <DialogTitle>Contact Profile</DialogTitle>
           <DialogDescription>
             Contact information for {participant.name}.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col items-center gap-2">
-          <div className="flex size-20 items-center justify-center overflow-hidden rounded-full bg-muted">
+        <div className="flex flex-col items-center gap-2 py-1">
+          <div className="flex size-20 items-center justify-center overflow-hidden rounded-full bg-muted ring-4 ring-primary/10">
             {profile?.profilePic || participant.profilePic ? (
               <Image
                 src={profile?.profilePic || participant.profilePic}
@@ -204,12 +220,17 @@ export default function ChatHeader({
                 className="size-full object-cover"
               />
             ) : (
-              <User className="size-11 text-muted-foreground" />
+              <User className="size-10 text-muted-foreground" />
             )}
           </div>
-          <h3 className="text-base font-semibold">
-            {profile?.name || participant.name}
-          </h3>
+          <div className="flex items-center gap-2">
+            <h3 className="text-base font-semibold">
+              {profile?.name || participant.name}
+            </h3>
+            <Badge variant={isOnline ? "success" : "secondary"}>
+              {isOnline ? "Online" : "Offline"}
+            </Badge>
+          </div>
           <p className="flex items-center gap-1 text-sm text-muted-foreground">
             <AtSign className="size-3.5" />
             {profile?.username || participant.username}
@@ -225,7 +246,7 @@ export default function ChatHeader({
             {Array.from({ length: 3 }).map((_, index) => (
               <div
                 key={index}
-                className="flex items-start gap-3 rounded-lg bg-muted/60 p-3"
+                className="flex items-start gap-3 rounded-xl bg-muted/60 p-3"
               >
                 <Skeleton className="mt-0.5 size-4 shrink-0 rounded" />
                 <div className="min-w-0 flex-1 space-y-1.5">
@@ -241,7 +262,7 @@ export default function ChatHeader({
           </p>
         ) : profile ? (
           <div className="grid gap-2">
-            <div className="flex items-start gap-3 rounded-lg bg-muted/60 p-3">
+            <div className="flex items-start gap-3 rounded-xl bg-muted/60 p-3">
               <Mail className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">Email</p>
@@ -250,7 +271,7 @@ export default function ChatHeader({
                 </p>
               </div>
             </div>
-            <div className="flex items-start gap-3 rounded-lg bg-muted/60 p-3">
+            <div className="flex items-start gap-3 rounded-xl bg-muted/60 p-3">
               <Phone className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">Mobile</p>
@@ -259,7 +280,7 @@ export default function ChatHeader({
                 </p>
               </div>
             </div>
-            <div className="flex items-start gap-3 rounded-lg bg-muted/60 p-3">
+            <div className="flex items-start gap-3 rounded-xl bg-muted/60 p-3">
               <AlignLeft className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">About</p>

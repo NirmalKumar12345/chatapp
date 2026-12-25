@@ -2,14 +2,16 @@
 
 import { LoaderCircle } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface ClearAllNotificationsDialogProps {
   open: boolean;
@@ -25,40 +27,28 @@ export default function ClearAllNotificationsDialog({
   onConfirm,
 }: ClearAllNotificationsDialogProps) {
   return (
-    <Dialog
+    <AlertDialog
       open={open}
       onOpenChange={(nextOpen) => {
         if (!isPending) onOpenChange(nextOpen);
       }}
     >
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Clear all notifications?</DialogTitle>
-          <DialogDescription>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Clear all notifications?</AlertDialogTitle>
+          <AlertDialogDescription>
             This will permanently remove all of your notifications. This action
             cannot be undone.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="flex justify-end gap-2">
-          <Button
-            variant="outline"
-            disabled={isPending}
-            className="cursor-pointer"
-            onClick={() => onOpenChange(false)}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="destructive"
-            disabled={isPending}
-            className="cursor-pointer"
-            onClick={onConfirm}
-          >
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
+          <AlertDialogAction disabled={isPending} onClick={onConfirm}>
             {isPending && <LoaderCircle className="size-4 animate-spin" />}
             Clear all
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

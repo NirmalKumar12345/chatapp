@@ -27,7 +27,7 @@ export default function ChatSection() {
     return <EmptyChat />;
   }
   return (
-    <div className="flex h-full flex-col">
+    <div className="chat-canvas-bg flex h-full flex-col">
       <ChatHeader
         searchQuery={searchQuery}
         onSearchQueryChange={(query) =>

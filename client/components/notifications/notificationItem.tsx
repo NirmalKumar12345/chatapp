@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { LoaderCircle, User } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Notification } from "@/types/notification";
 import { formatTime } from "@/utils/formatTime";
@@ -77,15 +78,12 @@ export default function NotificationItem({
               <span className="text-xs text-muted-foreground">
                 {formatTime(notification.createdAt)}
               </span>
-              <span
-                className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${
-                  isUnread
-                    ? "bg-primary/10 text-primary"
-                    : "bg-muted text-muted-foreground"
-                }`}
+              <Badge
+                variant={isUnread ? "default" : "secondary"}
+                className="px-2 py-0.5 text-[10px]"
               >
                 {isUnread ? "Unread" : "Read"}
-              </span>
+              </Badge>
             </span>
           </span>
         </span>

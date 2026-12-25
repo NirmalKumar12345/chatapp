@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -105,13 +106,13 @@ export default function ProfileDialog() {
         <Button
           type="button"
           variant="ghost"
-          className="h-auto min-w-0 justify-start gap-3 p-0 text-left hover:bg-transparent"
+          className="h-auto min-w-0 flex-1 justify-start gap-2.5 p-0 text-left hover:bg-transparent sm:gap-3"
           aria-label="View your profile"
         >
           <Tooltip>
             <TooltipTrigger
               render={
-                <span className="flex cursor-pointer size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
+                <span className="flex size-10 cursor-pointer shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted ring-1 ring-border/70 transition-all hover:ring-primary/40">
                   {user.profilePic ? (
                     <Image
                       src={user.profilePic}
@@ -233,13 +234,13 @@ export default function ProfileDialog() {
             </div>
             <div className="grid gap-2">
               <Label htmlFor="profile-bio">About</Label>
-              <textarea
+              <Textarea
                 id="profile-bio"
                 value={bio}
                 onChange={(event) => setBio(event.target.value)}
                 maxLength={160}
                 rows={3}
-                className="w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                placeholder="Write a short bio..."
               />
               <p className="text-right text-xs text-muted-foreground">
                 {bio.length}/160

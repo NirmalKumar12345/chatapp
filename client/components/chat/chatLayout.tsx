@@ -15,7 +15,7 @@ export default function ChatLayout() {
       {/* Sidebar: full width on mobile when no conversation is selected */}
       <aside
         className={cn(
-          "h-full w-full shrink-0 border-r md:w-80 lg:w-96",
+          "h-full w-full shrink-0 border-r border-sidebar-border md:w-80 lg:w-96",
           selectedConversation ? "hidden md:block" : "block"
         )}
       >

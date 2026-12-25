@@ -50,7 +50,7 @@ export default function ProtectedRoute({
         role="status"
         aria-label="Loading application"
       >
-        <aside className="flex h-full w-full shrink-0 flex-col border-r md:w-80 lg:w-96">
+        <aside className="flex h-full w-full shrink-0 flex-col border-r border-sidebar-border bg-sidebar md:w-80 lg:w-96">
           <div className="flex items-center justify-between border-b px-4 py-2.5">
             <div className="flex items-center gap-3">
               <Skeleton className="size-12 rounded-full" />
@@ -80,7 +80,7 @@ export default function ProtectedRoute({
             ))}
           </div>
         </aside>
-        <main className="hidden flex-1 items-center justify-center bg-muted/20 md:flex">
+        <main className="chat-canvas-bg hidden flex-1 items-center justify-center md:flex">
           <div className="flex flex-col items-center gap-4">
             <Skeleton className="size-20 rounded-full" />
             <Skeleton className="h-6 w-48" />

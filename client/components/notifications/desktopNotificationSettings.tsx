@@ -12,7 +12,9 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { urlBase64ToUint8Array } from "@/utils/urlBase64ToUint8Array";
 import { setDesktopNotificationsDisabled } from "@/lib/desktopNotificationPreference";
 import {
@@ -312,12 +314,12 @@ export default function DesktopNotificationSettings() {
             </div>
           ) : (
             <>
-              <div className="flex items-center justify-between gap-4 rounded-lg border p-4">
+              <div className="flex items-center justify-between gap-4 rounded-xl border p-4">
                 <div className="flex min-w-0 items-start gap-3">
                   <div
                     className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full ${
                       isPushEnabled
-                        ? "bg-green-500/10 text-green-600"
+                        ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
                         : "bg-muted text-muted-foreground"
                     }`}
                   >
@@ -328,9 +330,14 @@ export default function DesktopNotificationSettings() {
                     )}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-medium">
-                      Desktop notifications
-                    </p>
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-medium">
+                        Desktop notifications
+                      </p>
+                      <Badge variant={isPushEnabled ? "success" : "secondary"}>
+                        {isPushEnabled ? "On" : "Off"}
+                      </Badge>
+                    </div>
                     <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                       {isPushEnabled
                         ? "Enabled for this browser."
@@ -338,15 +345,18 @@ export default function DesktopNotificationSettings() {
                     </p>
                   </div>
                 </div>
-                <span
-                  className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
-                    isPushEnabled
-                      ? "bg-green-500/10 text-green-700 dark:text-green-400"
-                      : "bg-muted text-muted-foreground"
-                  }`}
-                >
-                  {isPushEnabled ? "On" : "Off"}
-                </span>
+                <Switch
+                  checked={isPushEnabled}
+                  disabled={isUpdatingPush || permission === "denied"}
+                  aria-label="Toggle desktop notifications"
+                  onCheckedChange={(checked) => {
+                    if (checked) {
+                      void enablePushNotifications();
+                    } else {
+                      void disablePushNotifications();
+                    }
+                  }}
+                />
               </div>
 
               {permission === "denied" ? (
