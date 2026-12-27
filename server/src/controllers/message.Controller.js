@@ -2,6 +2,7 @@ import Conversation from "../models/conversation.js";
 import Message from "../models/message.js";
 import { getReceiverSocketId } from "../socket/socket.js";
 import { io } from "../server.js";
+import cloudinary from "../config/cloudinary.js";
 import { sendPushNotificationToUser } from "../utils/sendPushNotification.js";
 import Notification from "../models/notification.js";
 
@@ -409,3 +410,188 @@ export const searchMessages= async(req,res,next)=>{
 }
 
 }
+
+
+const uploadToCloudinaryStorage = (buffer,options)=>{
+  return new Promise((resolve,reject)=>{
+    const uploadStream = cloudinary.uploader.upload_stream(
+      options,
+      (error,result)=>{
+        if(error){
+          reject(error)
+        }
+        resolve(result)
+      }
+    );
+    uploadStream.end(buffer)
+  })
+}
+export const sendAttachmentMessage = async (req, res, next) => {
+  let messageCreated = false;
+  let uploadedAsset = null;
+
+  try {
+    const senderId = req.user._id;
+    const conversation= req.conversation;
+    const conversationId = conversation._id;
+    const receiverId = req.receiverId;
+    const {text, replyTo } = req.body;
+    const file = req.file;
+
+    if (!file) {
+      return res.status(400).json({
+        success: false,
+        message: "Attachment is required",
+      });
+    }
+
+
+   const { mimeType,fileType,resourceType} = req.validatedAttachment;
+
+   // Upload validated buffer to Cloudinary
+   const cloudinaryResult = await uploadToCloudinaryStorage(
+    file.buffer,
+    {
+      folder: "chatapp/attachments",
+      resource_type: resourceType,
+      use_filename: true,
+      unique_filename: true,
+    }
+   );
+   uploadedAsset = {
+    publicId: cloudinaryResult.public_id,
+    resourceType: cloudinaryResult.resource_type,
+   };
+   //prepare attachment metadata
+    const attachment = {
+      url: cloudinaryResult.secure_url,
+      publicId: cloudinaryResult.public_id,
+      originalName: file.originalname,
+      mimeType,
+      size: file.size,
+      resourceType,
+      fileType,
+    };
+    
+    const message = await Message.create({
+      conversation: conversationId,
+      sender: senderId,
+      receiver: receiverId,
+      text: typeof text === "string" ? text.trim() : "",
+      attachment,
+      replyTo: replyTo || null,
+    });
+
+    messageCreated = true;
+
+    const lastMessage = text?.trim() || `Sent ${fileType === "image" ? "an image" : `a ${fileType}`}`;
+
+    conversation.lastMessage = lastMessage;
+    conversation.lastMessageAt = new Date();
+    await conversation.save();
+
+    await message.populate([
+      {
+        path: "sender",
+        select: "name profilePic",
+      },
+      {
+        path: "replyTo",
+        populate: {
+          path: "sender",
+          select: "name profilePic",
+        },
+      },
+    ]);
+
+    const notificationBody = text?.trim() || 
+    `Sent ${fileType === "image" ? "an image" : `a ${fileType}`}`;
+
+    try {
+      const notification = await Notification.create({
+        recipient: receiverId,
+        sender: senderId,
+        conversation: conversationId,
+        message: message._id,
+        type: "new_message",
+        title: `${message.sender.name} sent you a message`,
+        body: notificationBody,
+      });
+
+      await notification.populate([
+        {
+          path: "sender",
+          select: "name profilePic",
+        },
+        {
+          path: "conversation",
+        },
+        {
+          path: "message",
+          select: "text attachment createdAt",
+        },
+      ]);
+
+      const receiverSocketId = getReceiverSocketId(receiverId.toString());
+
+      if (receiverSocketId) {
+        io.to(receiverSocketId).emit("newNotification", notification);
+      } else {
+        await sendPushNotificationToUser(receiverId, {
+          title: notification.title,
+          body: notification.body,
+          notificationId: notification._id.toString(),
+          conversationId: conversationId.toString(),
+          url: "/chat",
+        });
+      }
+    } catch (notificationError) {
+      console.error("Notification creation error:", notificationError);
+    }
+
+    const receiverSocketId = getReceiverSocketId(receiverId.toString());
+
+    if (receiverSocketId) {
+      io.to(receiverSocketId).emit("newMessage", message, async () => {
+        try {
+          const updatedMessage = await Message.findByIdAndUpdate(
+            message._id,
+            { delivered: true },
+            { new: true }
+          );
+
+          if (!updatedMessage) return;
+
+          const senderSocketId = getReceiverSocketId(senderId.toString());
+
+          if (senderSocketId) {
+            io.to(senderSocketId).emit("messageDelivered", {
+              messageId: message._id.toString(),
+              conversationId: conversationId.toString(),
+            });
+          }
+        } catch (error) {
+          console.error("Delivery acknowledgement error:", error);
+        }
+      });
+    }
+
+    return res.status(201).json({
+      success: true,
+      message,
+    });
+  } catch (error) {
+    // Delete uploaded Cloudinary asset if message creation failed
+    if (uploadedAsset && !messageCreated) {
+      try {
+        await cloudinary.uploader.destroy(uploadedAsset.publicId, {
+          resource_type: uploadedAsset.resourceType,
+        });
+      } catch (cleanupError) {
+        console.error("Cloudinary cleanup error:", cleanupError);
+      }
+    }
+
+    next(error);
+  }
+};

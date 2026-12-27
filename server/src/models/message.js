@@ -1,5 +1,40 @@
 import mongoose from "mongoose";
 
+const attachmentSchema = new mongoose.Schema(
+  {
+    url: {
+      type: String,
+      required: true,
+    },
+    publicId: {
+      type: String,
+      required: true,
+    },
+    originalName: {
+      type: String,
+      required: true,
+    },
+    mimeType: {
+      type: String,
+      required: true,
+    },
+    size: {
+      type: Number,
+      required: true,
+    },
+    resourceType: {
+      type: String,
+      required: true,
+    },
+    fileType: {
+      type: String,
+      enum: ["image", "video", "document"],
+      required: true,
+    },
+  },
+  { _id: false }
+);
+
 const messageSchema = mongoose.Schema({
     conversation:{
         type: mongoose.Schema.Types.ObjectId,
@@ -19,7 +54,11 @@ const messageSchema = mongoose.Schema({
     text:{
         type: String,
         trim: true,
-        required: true
+        default: "",
+    },
+    attachment: {
+      type: attachmentSchema,
+      default: null,
     },
     delivered: {
       type: Boolean,
