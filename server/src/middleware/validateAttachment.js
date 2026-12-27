@@ -167,6 +167,13 @@ const validateAttachment = async (req, res, next) => {
       });
     }
 
+    if (!file.size || !file.buffer?.length) {
+      return res.status(400).json({
+        success: false,
+        message: "Attachment cannot be empty",
+      });
+    }
+
     const extension = path
       .extname(file.originalname)
       .toLowerCase();

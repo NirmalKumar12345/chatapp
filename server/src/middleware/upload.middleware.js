@@ -40,17 +40,22 @@ const profileStorage = new CloudinaryStorage({
 // Profile picture validation
 const profileFileFilter = (req,file,callback)=>{
     if(!profileMimeTypes.includes(file.mimetype)){
-        return callback(new Error("Invalid file type. Only JPEG, PNG, and WEBP are allowed."));
+        const err = new Error("Invalid file type. Only JPEG, PNG, and WEBP are allowed.");
+        err.status = 400;
+        return callback(err);
     }
     callback(null,true);
 };
 
 // Chat attachment validation
 const chatFileFilter = (req,file,callback)=>{
-  if(!chatMimeTypes.includes(file.mimetype)){
-    return callback(
-      new Error("Unsupported File Format.")
-    )
+  if(
+    !chatMimeTypes.includes(file.mimetype) &&
+    file.mimetype !== "application/octet-stream"
+  ){
+    const err = new Error("Unsupported File Format.");
+    err.status = 400;
+    return callback(err);
   }
   callback(null,true)
 }

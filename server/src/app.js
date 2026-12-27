@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
+import multer from 'multer';
 import authRoutes from './routes/authRouter.js'
 import userRoutes from './routes/userRouter.js'
 import conversationRoutes from './routes/conversationRouter.js'
@@ -35,8 +36,26 @@ app.use("/api/notifications", notificationRoutes);
 
 app.use((err,req,res,next)=>{
     console.error(err);
-    const status = err.status || 500;
-    res.status(status).json({msg: err.message || "server error"})
+
+    if (err instanceof multer.MulterError) {
+        const message =
+            err.code === "LIMIT_FILE_SIZE"
+                ? "File size exceeds the allowed limit"
+                : err.message || "File upload error";
+        return res.status(400).json({
+            success: false,
+            message,
+            msg: message,
+        });
+    }
+
+    const status = err.status || err.statusCode || 500;
+    const message = err.message || "server error";
+    res.status(status).json({
+        success: false,
+        message,
+        msg: message,
+    });
 })
 
 export default app;

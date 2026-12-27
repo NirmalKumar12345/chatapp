@@ -1,5 +1,15 @@
 import { User } from "./user";
 
+export interface MessageAttachment {
+  url: string;
+  publicId: string;
+  originalName: string;
+  mimeType: string;
+  size: number;
+  resourceType: string;
+  fileType: "image" | "video" | "document";
+}
+
 export interface Message {
   _id: string;
   conversation: string;
@@ -8,6 +18,7 @@ export interface Message {
   };
   receiver: string;
   text: string;
+  attachment?: MessageAttachment | null;
   read: boolean;
   edited: boolean;
   deleted: boolean;
@@ -15,13 +26,15 @@ export interface Message {
   replyTo?: {
     _id: string;
     text: string;
+    attachment?: MessageAttachment | null;
+    deleted?: boolean;
     sender:
-    | string
-    | {
-      _id: string;
-      name: string;
-      profilePic?: string;
-    };
+      | string
+      | {
+          _id: string;
+          name: string;
+          profilePic?: string;
+        };
   } | null;
   createdAt: string;
   updatedAt: string;
@@ -66,4 +79,13 @@ export interface SendMessagePayload {
   receiverId: string;
   text: string;
   replyTo?: string | null;
+}
+
+export interface SendAttachmentPayload {
+  conversationId: string;
+  receiverId: string;
+  file: File;
+  text?: string;
+  replyTo?: string | null;
+  onUploadProgress?: (progress: number) => void;
 }

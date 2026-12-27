@@ -60,9 +60,17 @@ export const useReceiverMessage = () => {
           const conversationId = conversation._id?.toString?.() ?? conversation._id;
 
           if (conversationId === messageConversationId) {
+            const lastMessagePreview =
+              message.text?.trim() ||
+              (message.attachment
+                ? message.attachment.fileType === "image"
+                  ? "Sent an image"
+                  : `Sent a ${message.attachment.fileType}`
+                : "");
+
             return {
               ...conversation,
-              lastMessage: message.text,
+              lastMessage: lastMessagePreview,
               lastMessageAt: message.createdAt || new Date(),
               unreadCount: conversation.unreadCount + 1,
             };

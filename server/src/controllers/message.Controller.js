@@ -1,3 +1,6 @@
+import path from "node:path";
+import crypto from "node:crypto";
+import mongoose from "mongoose";
 import Conversation from "../models/conversation.js";
 import Message from "../models/message.js";
 import { getReceiverSocketId } from "../socket/socket.js";
@@ -213,6 +216,16 @@ export const deleteMessage = async(req,res,next)=>{
     }
      message.deleted= true;
      message.text= "This message was deleted"
+     if (message.attachment?.publicId) {
+       try {
+         await cloudinary.uploader.destroy(message.attachment.publicId, {
+           resource_type: message.attachment.resourceType || "raw",
+         });
+       } catch (cleanupError) {
+         console.error("Cloudinary attachment delete error:", cleanupError);
+       }
+       message.attachment = null;
+     }
      await message.save();
      const receiverSocketId = getReceiverSocketId(message.receiver.toString());
      if(receiverSocketId){
@@ -254,7 +267,7 @@ export const getMessages = async(req,res,next)=>{
         .populate("sender","name profilePic")
         .populate({
             path: "replyTo",
-            select: "text sender",
+            select: "text attachment deleted sender",
             populate: {
                 path: "sender",
                 select: "name profilePic"
@@ -418,9 +431,12 @@ const uploadToCloudinaryStorage = (buffer,options)=>{
       options,
       (error,result)=>{
         if(error){
-          reject(error)
+          return reject(error);
         }
-        resolve(result)
+        if(!result?.public_id || !result?.secure_url){
+          return reject(new Error("Cloudinary upload returned an invalid response"));
+        }
+        resolve(result);
       }
     );
     uploadStream.end(buffer)
@@ -445,8 +461,44 @@ export const sendAttachmentMessage = async (req, res, next) => {
       });
     }
 
+    const rawReplyTo = typeof replyTo === "string" ? replyTo.trim() : "";
+    const normalizedReplyTo =
+      rawReplyTo && rawReplyTo !== "null" && rawReplyTo !== "undefined"
+        ? rawReplyTo
+        : null;
+
+    if (normalizedReplyTo) {
+      if (!mongoose.Types.ObjectId.isValid(normalizedReplyTo)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid replyTo message ID",
+        });
+      }
+
+      const repliedMessage = await Message.findOne({
+        _id: normalizedReplyTo,
+        conversation: conversationId,
+      }).select("_id");
+
+      if (!repliedMessage) {
+        return res.status(404).json({
+          success: false,
+          message: "Replied message not found in this conversation",
+        });
+      }
+    }
 
    const { mimeType,fileType,resourceType} = req.validatedAttachment;
+   const extension = path.extname(file.originalname).toLowerCase();
+   const baseName = path
+     .basename(file.originalname, extension)
+     .replace(/[^a-zA-Z0-9_-]+/g, "_")
+     .slice(0, 50) || "attachment";
+   const uniqueSuffix = crypto.randomBytes(6).toString("hex");
+   const rawPublicId =
+     resourceType === "raw"
+       ? `${baseName}_${uniqueSuffix}${extension}`
+       : undefined;
 
    // Upload validated buffer to Cloudinary
    const cloudinaryResult = await uploadToCloudinaryStorage(
@@ -454,6 +506,8 @@ export const sendAttachmentMessage = async (req, res, next) => {
     {
       folder: "chatapp/attachments",
       resource_type: resourceType,
+      ...(rawPublicId ? { public_id: rawPublicId } : {}),
+      filename_override: file.originalname,
       use_filename: true,
       unique_filename: true,
     }
@@ -479,7 +533,7 @@ export const sendAttachmentMessage = async (req, res, next) => {
       receiver: receiverId,
       text: typeof text === "string" ? text.trim() : "",
       attachment,
-      replyTo: replyTo || null,
+      replyTo: normalizedReplyTo,
     });
 
     messageCreated = true;

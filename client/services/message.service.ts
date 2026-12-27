@@ -2,6 +2,7 @@ import axiosInstance from "@/lib/axios";
 import {
   MessageSearchResponse,
   MessagesResponse,
+  SendAttachmentPayload,
   SendMessagePayload,
 } from "@/types/message";
 
@@ -27,6 +28,42 @@ export const sendMessage = async(payload: SendMessagePayload)=>{
     const response = await axiosInstance.post("/messages",payload);
     return response.data
 }
+
+export const sendAttachmentMessage = async ({
+  conversationId,
+  receiverId,
+  file,
+  text,
+  replyTo,
+  onUploadProgress,
+}: SendAttachmentPayload) => {
+  const formData = new FormData();
+  formData.append("attachment", file);
+
+  if (text?.trim()) {
+    formData.append("text", text.trim());
+  }
+
+  if (replyTo) {
+    formData.append("replyTo", replyTo);
+  }
+
+  const response = await axiosInstance.post("/messages/attachment", formData, {
+    headers: {
+      "x-conversation-id": conversationId,
+      "x-receiver-id": receiverId,
+    },
+    onUploadProgress: (progressEvent) => {
+      if (!onUploadProgress || !progressEvent.total) return;
+      const percent = Math.round(
+        (progressEvent.loaded * 100) / progressEvent.total
+      );
+      onUploadProgress(percent);
+    },
+  });
+
+  return response.data;
+};
 
 export const markMessagesAsRead = async (
   conversationId: string
