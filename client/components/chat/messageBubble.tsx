@@ -370,11 +370,29 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
                 {!message.deleted &&
                   isOwnMessage &&
                   (message.read ? (
-                    <CheckCheck className="size-3.5 text-sky-200 dark:text-sky-100" />
+                    <span
+                      title="Read"
+                      aria-label="Read"
+                      className="inline-flex items-center text-cyan-300"
+                    >
+                      <CheckCheck className="size-3.5 stroke-[2.5]" />
+                    </span>
                   ) : message.delivered ? (
-                    <CheckCheck className="size-3.5" />
+                    <span
+                      title="Delivered"
+                      aria-label="Delivered"
+                      className="inline-flex items-center text-primary-foreground/55"
+                    >
+                      <CheckCheck className="size-3.5" />
+                    </span>
                   ) : (
-                    <Check className="size-3.5" />
+                    <span
+                      title="Sent"
+                      aria-label="Sent"
+                      className="inline-flex items-center text-primary-foreground/55"
+                    >
+                      <Check className="size-3.5" />
+                    </span>
                   ))}
               </MessageFooter>
             </div>
