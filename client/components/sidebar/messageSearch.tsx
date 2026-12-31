@@ -31,9 +31,6 @@ export default function MessageSearch() {
   const setSelectedConversation = useChatStore(
     (state) => state.setSelectedConversation
   );
-  const setHighlightedMessageId = useChatStore(
-    (state) => state.setHighlightedMessageId
-  );
   const results = data?.pages.flatMap((page) => page.results) ?? [];
   const totalResults = data?.pages[0]?.totalResults ?? 0;
   const waitingForSearch = query !== debouncedQuery;
@@ -48,8 +45,7 @@ export default function MessageSearch() {
       return;
     }
 
-    setSelectedConversation(conversation);
-    setHighlightedMessageId(result._id);
+    setSelectedConversation(conversation, result._id);
     setSearch("");
   };
 

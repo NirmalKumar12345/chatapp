@@ -65,7 +65,7 @@ export default function ChatHeader({
       (item) => item._id === selectedConversation?._id
     ) ?? selectedConversation;
 
-  const participant = conversation?.participants.find(
+  const participant = conversation?.participants?.find(
     (p) => p._id !== user?._id
   );
   const isOnline = onlineUsers.includes(participant?._id || "");

@@ -12,7 +12,8 @@ interface ChatStore {
   isTyping: boolean;
 
   setSelectedConversation: (
-    conversation: Conversation | null
+    conversation: Conversation | null,
+    highlightedMessageId?: string | null
   ) => void;
   setReplyingTo: (message: Message | null) => void;
   triggerScrollToBottom: () => void;
@@ -47,13 +48,13 @@ setReplyingTo: (message) =>
     set({
       isTyping: typing,
     }),
-  setSelectedConversation: (conversation) =>
+  setSelectedConversation: (conversation, highlightedMessageId = null) =>
     set({
       selectedConversation: conversation,
-      shouldScrollToBottom: true,
-      isAtBottom: true,
+      shouldScrollToBottom: !highlightedMessageId,
+      isAtBottom: !highlightedMessageId,
       replyingTo: null,
-      highlightedMessageId: null,
+      highlightedMessageId,
       showNewMessageIndicator: false,
     }),
 

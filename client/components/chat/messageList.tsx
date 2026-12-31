@@ -12,6 +12,7 @@ import { useAutoScroll } from "@/hooks/messages/useAutoScroll";
 import { format, isToday, isYesterday } from "date-fns";
 import { AlertCircle, MessageCircle, SearchX } from "lucide-react";
 import DateSeparator from "./dateSeparator";
+import NewMessageIndicator from "./newMessageIndicator";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   MessageScroller,
@@ -34,8 +35,10 @@ export default function MessageList({
     selectedConversation,
     shouldScrollToBottom,
     resetScrollToBottom,
+    showNewMessageIndicator,
     setShowNewMessageIndicator,
     setIsAtBottom,
+    triggerScrollToBottom,
     highlightedMessageId,
     setHighlightedMessageId,
   } = useChatStore();
@@ -229,6 +232,11 @@ useEffect(() => {
 
     if (hasScrolledInitially.current) return;
 
+    if (highlightedMessageId) {
+      hasScrolledInitially.current = true;
+      return;
+    }
+
     requestAnimationFrame(() => {
       scrollToBottom("auto");
       hasScrolledInitially.current = true;
@@ -239,6 +247,7 @@ useEffect(() => {
     isLoading,
     messages.length,
     scrollToBottom,
+    highlightedMessageId,
   ]);
   useEffect(() => {
     const viewport = containerRef.current;
@@ -277,20 +286,19 @@ useEffect(() => {
             requestAnimationFrame(() => {
               requestAnimationFrame(() => {
                 const currentViewport = containerRef.current;
-                if (!currentViewport) return;
+                if (currentViewport && anchorId && anchorTop !== undefined) {
+                  const currentAnchor = Array.from(
+                    currentViewport.querySelectorAll<HTMLElement>(
+                      "[data-message-id]"
+                    )
+                  ).find((message) => message.dataset.messageId === anchorId);
 
-                if (!anchorId || anchorTop === undefined) return;
-
-                const currentAnchor = Array.from(
-                  currentViewport.querySelectorAll<HTMLElement>(
-                    "[data-message-id]"
-                  )
-                ).find((message) => message.dataset.messageId === anchorId);
-
-                if (!currentAnchor) return;
-
-                currentViewport.scrollTop +=
-                  currentAnchor.getBoundingClientRect().top - anchorTop;
+                  if (currentAnchor) {
+                    currentViewport.scrollTop +=
+                      currentAnchor.getBoundingClientRect().top - anchorTop;
+                  }
+                }
+                loadingOlderRef.current = false;
               });
             });
           });
@@ -495,10 +503,18 @@ useEffect(() => {
             />
           </MessageScrollerContent>
         </MessageScrollerViewport>
-        <MessageScrollerButton
-          direction="end"
-          aria-label="Scroll to latest message"
-          onClick={() => setShowNewMessageIndicator(false)}
+        {!showNewMessageIndicator && (
+          <MessageScrollerButton
+            direction="end"
+            aria-label="Scroll to latest message"
+          />
+        )}
+        <NewMessageIndicator
+          show={showNewMessageIndicator}
+          onClick={() => {
+            setShowNewMessageIndicator(false);
+            triggerScrollToBottom();
+          }}
         />
       </MessageScroller>
     </MessageScrollerProvider>
