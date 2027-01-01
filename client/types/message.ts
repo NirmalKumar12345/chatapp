@@ -46,6 +46,8 @@ export interface MessagesResponse {
   limit: number;
   totalMessages: number;
   totalPages: number;
+  hasOlder?: boolean;
+  hasNewer?: boolean;
   messages: Message[];
 }
 

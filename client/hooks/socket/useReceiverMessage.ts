@@ -21,33 +21,40 @@ export const useReceiverMessage = () => {
       const selectedConversationId = chatState.selectedConversation?._id?.toString?.() ?? chatState.selectedConversation?._id;
 
       if (messageConversationId === selectedConversationId) {
-        queryClient.setQueryData(
-          ["messages", messageConversationId],
-          (old: any) => {
-            if (!old) return old;
+        const cached = queryClient.getQueryData<any>(["messages", messageConversationId]);
+        const firstPageHasNewer = cached?.pages?.[0]?.hasNewer === true;
 
-            const pages = old.pages.map((page: any) => ({
-              ...page,
-              messages: page.messages.filter((existingMessage: any) => existingMessage._id !== message._id),
-            }));
+        if (!firstPageHasNewer) {
+          queryClient.setQueryData(
+            ["messages", messageConversationId],
+            (old: any) => {
+              if (!old) return old;
 
-            const firstPage = pages[0] ?? { messages: [] };
-            firstPage.messages = [...firstPage.messages, message];
+              const pages = old.pages.map((page: any) => ({
+                ...page,
+                messages: page.messages.filter((existingMessage: any) => existingMessage._id !== message._id),
+              }));
 
-            return {
-              ...old,
-              pages,
-            };
-          }
-        );
+              const firstPage = pages[0] ?? { messages: [] };
+              firstPage.messages = [...firstPage.messages, message];
+
+              return {
+                ...old,
+                pages,
+              };
+            }
+          );
+        }
 
         if (senderId && currentUserId && senderId !== currentUserId) {
           markMessagesAsRead(message.conversation);
 
-          if (chatState.isAtBottom) {
-            chatState.triggerScrollToBottom();
-          } else {
-            chatState.setShowNewMessageIndicator(true);
+          if (!firstPageHasNewer) {
+            if (chatState.isAtBottom) {
+              chatState.triggerScrollToBottom();
+            } else {
+              chatState.incrementNewMessagesCount();
+            }
           }
         }
       }

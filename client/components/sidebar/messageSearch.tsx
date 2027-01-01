@@ -12,7 +12,9 @@ import { useAuthStore } from "@/store/authStore";
 import { useChatStore } from "@/store/chatStore";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { MessageSearchResult } from "@/types/message";
+import { getMessage } from "@/services/message.service";
+import { MessageSearchResult, MessagesResponse } from "@/types/message";
+import { useQueryClient } from "@tanstack/react-query";
 
 export default function MessageSearch() {
   const [search, setSearch] = useState("");
@@ -31,17 +33,37 @@ export default function MessageSearch() {
   const setSelectedConversation = useChatStore(
     (state) => state.setSelectedConversation
   );
+  const queryClient = useQueryClient();
   const results = data?.pages.flatMap((page) => page.results) ?? [];
   const totalResults = data?.pages[0]?.totalResults ?? 0;
   const waitingForSearch = query !== debouncedQuery;
 
-  const openMessage = (result: MessageSearchResult) => {
+  const openMessage = async (result: MessageSearchResult) => {
     const conversation = conversationsData?.conversations.find(
       (item) => item._id === result.conversation._id
     );
 
     if (!conversation) {
       toast.error("Could not open that conversation. Please try again.");
+      return;
+    }
+
+    const before = new Date(
+      new Date(result.createdAt).getTime() + 1
+    ).toISOString();
+
+    try {
+      const seedPage = await queryClient.fetchQuery<MessagesResponse>({
+        queryKey: ["messages", conversation._id, "jump", result._id],
+        queryFn: () => getMessage(conversation._id, 1, before),
+      });
+
+      queryClient.setQueryData(["messages", conversation._id], {
+        pages: [seedPage],
+        pageParams: [{ direction: "older", cursor: before }],
+      });
+    } catch {
+      toast.error("Could not load that message.");
       return;
     }
 

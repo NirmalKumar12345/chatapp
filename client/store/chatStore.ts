@@ -8,7 +8,7 @@ interface ChatStore {
   shouldScrollToBottom: boolean;
   isAtBottom: boolean;
   replyingTo: Message | null;
-  showNewMessageIndicator: boolean;
+  newMessagesCount: number;
   isTyping: boolean;
 
   setSelectedConversation: (
@@ -21,9 +21,8 @@ interface ChatStore {
 
   resetScrollToBottom: () => void;
   setHighlightedMessageId: (messageId: string | null) => void;
-  setShowNewMessageIndicator: (
-    value: boolean
-  ) => void;
+  incrementNewMessagesCount: () => void;
+  resetNewMessagesCount: () => void;
   setIsTyping: (typing: boolean) => void;
 }
 
@@ -33,7 +32,7 @@ export const useChatStore = create<ChatStore>((set) => ({
   shouldScrollToBottom: false,
   isAtBottom: true,
 
-  showNewMessageIndicator: false,
+  newMessagesCount: 0,
   isTyping: false,
   replyingTo: null,
 setHighlightedMessageId: (messageId) =>
@@ -55,7 +54,7 @@ setReplyingTo: (message) =>
       isAtBottom: !highlightedMessageId,
       replyingTo: null,
       highlightedMessageId,
-      showNewMessageIndicator: false,
+      newMessagesCount: 0,
     }),
 
   triggerScrollToBottom: () =>
@@ -71,8 +70,13 @@ setReplyingTo: (message) =>
       shouldScrollToBottom: false,
     }),
 
-  setShowNewMessageIndicator: (value) =>
+  incrementNewMessagesCount: () =>
+    set((state) => ({
+      newMessagesCount: state.newMessagesCount + 1,
+    })),
+
+  resetNewMessagesCount: () =>
     set({
-      showNewMessageIndicator: value,
+      newMessagesCount: 0,
     }),
 }));

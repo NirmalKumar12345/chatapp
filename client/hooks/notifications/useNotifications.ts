@@ -137,7 +137,6 @@ export const useClearAllNotifications = () => {
         (previous) =>
           previous ? { ...previous, unreadCount: 0 } : { success: true, unreadCount: 0 }
       );
-      invalidateNotificationQueries(queryClient);
       toast.success(response.message);
     },
     onError: (error) =>
@@ -189,6 +188,4 @@ export const addIncomingNotification = (
         ? { ...previous, unreadCount: previous.unreadCount + 1 }
         : previous
   );
-
-  invalidateNotificationQueries(queryClient);
 };

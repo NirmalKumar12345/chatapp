@@ -24,34 +24,46 @@ export const useSendAttachmentMessage = () => {
     onSuccess: (data) => {
       const newMessage: Message = data.message;
 
-      queryClient.setQueryData(
-        ["messages", newMessage.conversation],
-        (
-          oldData:
-            | {
-                pages: MessagesResponse[];
-                pageParams: number[];
-              }
-            | undefined
-        ) => {
-          if (!oldData) return oldData;
-          const pages = [...oldData.pages];
-          const messageExists = pages.some((page) =>
-            page.messages.some((message) => message._id === newMessage._id)
-          );
-          if (messageExists) return oldData;
+      const cachedMessages = queryClient.getQueryData<{
+        pages: MessagesResponse[];
+        pageParams: unknown[];
+      }>(["messages", newMessage.conversation]);
+      const firstPageHasNewer = cachedMessages?.pages?.[0]?.hasNewer === true;
 
-          pages[0] = {
-            ...pages[0],
-            messages: [...pages[0].messages, newMessage],
-          };
+      if (firstPageHasNewer) {
+        queryClient.removeQueries({
+          queryKey: ["messages", newMessage.conversation],
+        });
+      } else {
+        queryClient.setQueryData(
+          ["messages", newMessage.conversation],
+          (
+            oldData:
+              | {
+                  pages: MessagesResponse[];
+                  pageParams: unknown[];
+                }
+              | undefined
+          ) => {
+            if (!oldData) return oldData;
+            const pages = [...oldData.pages];
+            const messageExists = pages.some((page) =>
+              page.messages.some((message) => message._id === newMessage._id)
+            );
+            if (messageExists) return oldData;
 
-          return {
-            ...oldData,
-            pages,
-          };
-        }
-      );
+            pages[0] = {
+              ...pages[0],
+              messages: [...pages[0].messages, newMessage],
+            };
+
+            return {
+              ...oldData,
+              pages,
+            };
+          }
+        );
+      }
 
       queryClient.setQueryData(["conversations"], (oldData: any) => {
         if (!oldData) return oldData;

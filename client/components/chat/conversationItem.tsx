@@ -9,6 +9,7 @@ import { useAuthStore } from "@/store/authStore";
 import { useChatStore } from "@/store/chatStore";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { useQueryClient } from "@tanstack/react-query";
 
 interface ConversationItemProps {
   conversation: Conversation;
@@ -26,6 +27,7 @@ export default function ConversationItem({
     : "";
 
   const { selectedConversation, setSelectedConversation } = useChatStore();
+  const queryClient = useQueryClient();
   const isActive = selectedConversation?._id === conversation._id;
   const { user, onlineUsers } = useAuthStore();
   const participant = conversation.participants.find(
@@ -37,7 +39,14 @@ export default function ConversationItem({
   return (
     <button
       type="button"
-      onClick={() => setSelectedConversation(conversation)}
+      onClick={() => {
+        if (!isActive) {
+          queryClient.removeQueries({
+            queryKey: ["messages", conversation._id],
+          });
+        }
+        setSelectedConversation(conversation);
+      }}
       className={cn(
         "group flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-all duration-150 outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
         isActive

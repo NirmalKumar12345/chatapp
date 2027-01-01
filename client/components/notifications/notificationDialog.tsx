@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Bell, Check, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -13,9 +13,11 @@ import {
   useNotifications,
 } from "@/hooks/notifications/useNotifications";
 import { getConversations } from "@/services/conversation.service";
+import { getMessage } from "@/services/message.service";
 import { socket } from "@/lib/socket";
 import { areDesktopNotificationsDisabled } from "@/lib/desktopNotificationPreference";
 import { useChatStore } from "@/store/chatStore";
+import { MessagesResponse } from "@/types/message";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -45,56 +47,18 @@ export default function NotificationDialog() {
   );
 
   
-useEffect(() => {
-  const handleNewNotification = (notification: Notification) => {
-    // Keep your existing in-app notification behavior.
-    addIncomingNotification(queryClient, notification);
-
-    // Show desktop notification only when the tab is hidden.
-    if (document.visibilityState === "visible") {
-      return;
-    }
-
-    if (areDesktopNotificationsDisabled()) {
-      return;
-    }
-
-    // Check browser support and permission.
-    if (
-      !("Notification" in window) ||
-      Notification.permission !== "granted"
-    ) {
-      return;
-    }
-
-    const desktopNotification = new Notification(
-      notification.title || "New message",
-      {
-        body: notification.body,
-        icon: notification.sender.profilePic,
-        tag: `notification-${notification._id}`,
-      }
+  const notificationItems = useMemo<Notification[]>(() => {
+    const seen = new Set<string>();
+    return (
+      notifications.data?.pages
+        .flatMap((page) => page.notifications)
+        .filter((item) => {
+          if (!item?._id || seen.has(item._id)) return false;
+          seen.add(item._id);
+          return true;
+        }) ?? []
     );
-
-    // Focus ChatApp when the user clicks the notification.
-    desktopNotification.onclick = () => {
-      window.focus();
-      desktopNotification.close();
-      setOpen(true);
-    };
-    
-  };
-
-  socket.on("newNotification", handleNewNotification);
-
-  return () => {
-    socket.off("newNotification", handleNewNotification);
-  };
-}, [queryClient]);
-
-
-  const notificationItems =
-    notifications.data?.pages.flatMap((page) => page.notifications) ?? [];
+  }, [notifications.data]);
   const unread = unreadCount.data?.unreadCount ?? 0;
   const totalNotifications =
     notifications.data?.pages[0]?.totalNotifications ?? 0;
@@ -130,12 +94,83 @@ useEffect(() => {
         return;
       }
 
-      setSelectedConversation(conversation);
+      const messageId = notification.message?._id;
+      const messageCreatedAt = notification.message?.createdAt;
+
+      if (messageId && messageCreatedAt) {
+        const before = new Date(
+          new Date(messageCreatedAt).getTime() + 1
+        ).toISOString();
+        try {
+          const seedPage = await queryClient.fetchQuery<MessagesResponse>({
+            queryKey: ["messages", conversation._id, "jump", messageId],
+            queryFn: () => getMessage(conversation._id, 1, before),
+          });
+          queryClient.setQueryData(["messages", conversation._id], {
+            pages: [seedPage],
+            pageParams: [{ direction: "older", cursor: before }],
+          });
+        } catch {
+          toast.error("Could not load that message.");
+          return;
+        }
+        setSelectedConversation(conversation, messageId);
+      } else {
+        setSelectedConversation(conversation);
+      }
       setOpen(false);
     } catch {
       toast.error("Failed to open the conversation");
     }
   };
+
+useEffect(() => {
+  const handleNewNotification = (notification: Notification) => {
+    // Keep your existing in-app notification behavior.
+    addIncomingNotification(queryClient, notification);
+
+    // Show desktop notification only when the tab is hidden.
+    if (document.visibilityState === "visible") {
+      return;
+    }
+
+    if (areDesktopNotificationsDisabled()) {
+      return;
+    }
+
+    // Check browser support and permission.
+    if (
+      !("Notification" in window) ||
+      Notification.permission !== "granted"
+    ) {
+      return;
+    }
+
+    const desktopNotification = new Notification(
+      notification.title || "New message",
+      {
+        body: notification.body,
+        icon: notification.sender.profilePic,
+        tag: `notification-${notification._id}`,
+      }
+    );
+
+    // Focus ChatApp and jump to the referenced message.
+    desktopNotification.onclick = () => {
+      window.focus();
+      desktopNotification.close();
+      void openConversation(notification);
+    };
+
+  };
+
+  socket.on("newNotification", handleNewNotification);
+
+  return () => {
+    socket.off("newNotification", handleNewNotification);
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [queryClient]);
 
   const handleConfirmClearAll = () => {
     clearAll.mutate(undefined, {

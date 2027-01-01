@@ -28,8 +28,10 @@ import { useSearchMessages } from "@/hooks/messages/useSearchMessages";
 import { useSearchUsers } from "@/hooks/users/useSearchUsers";
 import { useAuthStore } from "@/store/authStore";
 import { useChatStore } from "@/store/chatStore";
-import { MessageSearchResult } from "@/types/message";
+import { getMessage } from "@/services/message.service";
+import { MessageSearchResult, MessagesResponse } from "@/types/message";
 import { User as UserType } from "@/types/user";
+import { useQueryClient } from "@tanstack/react-query";
 
 type SearchTab = "all" | "messages" | "people";
 
@@ -145,9 +147,7 @@ export default function UnifiedSearch() {
   const setSelectedConversation = useChatStore(
     (state) => state.setSelectedConversation
   );
-  const setHighlightedMessageId = useChatStore(
-    (state) => state.setHighlightedMessageId
-  );
+  const queryClient = useQueryClient();
 
   const users = usersData?.users ?? [];
   const messages =
@@ -168,7 +168,7 @@ export default function UnifiedSearch() {
     });
   };
 
-  const handleSelectMessage = (result: MessageSearchResult) => {
+  const handleSelectMessage = async (result: MessageSearchResult) => {
     const conversation = conversationsData?.conversations.find(
       (item) => item._id === result.conversation._id
     );
@@ -178,8 +178,26 @@ export default function UnifiedSearch() {
       return;
     }
 
-    setSelectedConversation(conversation);
-    setHighlightedMessageId(result._id);
+    const before = new Date(
+      new Date(result.createdAt).getTime() + 1
+    ).toISOString();
+
+    try {
+      const seedPage = await queryClient.fetchQuery<MessagesResponse>({
+        queryKey: ["messages", conversation._id, "jump", result._id],
+        queryFn: () => getMessage(conversation._id, 1, before),
+      });
+
+      queryClient.setQueryData(["messages", conversation._id], {
+        pages: [seedPage],
+        pageParams: [{ direction: "older", cursor: before }],
+      });
+    } catch {
+      toast.error("Could not load that message.");
+      return;
+    }
+
+    setSelectedConversation(conversation, result._id);
     setSearch("");
   };
 

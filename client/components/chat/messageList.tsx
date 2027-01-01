@@ -35,8 +35,8 @@ export default function MessageList({
     selectedConversation,
     shouldScrollToBottom,
     resetScrollToBottom,
-    showNewMessageIndicator,
-    setShowNewMessageIndicator,
+    newMessagesCount,
+    resetNewMessagesCount,
     setIsAtBottom,
     triggerScrollToBottom,
     highlightedMessageId,
@@ -52,6 +52,9 @@ export default function MessageList({
     fetchNextPage: fetchNextHistoryPage,
     hasNextPage: hasMoreHistory,
     isFetchingNextPage: isFetchingNextHistoryPage,
+    fetchPreviousPage: fetchPreviousHistoryPage,
+    hasPreviousPage: hasNewerHistory,
+    isFetchingPreviousPage: isFetchingPreviousHistoryPage,
   } = useMessages(selectedConversation?._id, !searchQuery.trim());
   const normalizedSearchQuery = searchQuery.trim();
   const debouncedSearchQuery = useDebounce(normalizedSearchQuery, 350);
@@ -88,6 +91,8 @@ export default function MessageList({
   const previousConversationIdRef = useRef<string | null>(null);
   const jumpingToMessageRef = useRef(false);
   const loadingOlderRef = useRef(false);
+  const loadingNewerRef = useRef(false);
+  const userScrolledDownRef = useRef(false);
   useEffect(() => {
     const conversationId = selectedConversation?._id;
 
@@ -321,6 +326,107 @@ useEffect(() => {
     topRef,
   ]);
 
+  useEffect(() => {
+    const viewport = containerRef.current;
+    if (!viewport) return;
+    const onUserIntent = () => {
+      userScrolledDownRef.current = true;
+      if (
+        isSearching ||
+        !hasNewerHistory ||
+        isFetchingPreviousHistoryPage ||
+        loadingNewerRef.current
+      ) {
+        return;
+      }
+      const distanceFromBottom =
+        viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight;
+      if (distanceFromBottom < 100) {
+        loadingNewerRef.current = true;
+        fetchPreviousHistoryPage().then((result) => {
+          if (result.isError) {
+            loadingNewerRef.current = false;
+            return;
+          }
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              loadingNewerRef.current = false;
+            });
+          });
+        });
+      }
+    };
+    viewport.addEventListener("wheel", onUserIntent, { passive: true });
+    viewport.addEventListener("touchmove", onUserIntent, { passive: true });
+    return () => {
+      viewport.removeEventListener("wheel", onUserIntent);
+      viewport.removeEventListener("touchmove", onUserIntent);
+    };
+  }, [
+    containerRef,
+    isSearching,
+    hasNewerHistory,
+    isFetchingPreviousHistoryPage,
+    fetchPreviousHistoryPage,
+  ]);
+
+  useEffect(() => {
+    userScrolledDownRef.current = false;
+  }, [selectedConversation?._id, highlightedMessageId]);
+
+  useEffect(() => {
+    if (isSearching) return;
+    const viewport = containerRef.current;
+    const bottomSentinel = bottomRef.current;
+
+    if (!viewport || !bottomSentinel || isFetchingPreviousHistoryPage) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) {
+          loadingNewerRef.current = false;
+          return;
+        }
+
+        if (!userScrolledDownRef.current) return;
+
+        if (
+          hasNewerHistory &&
+          !isFetchingPreviousHistoryPage &&
+          !loadingNewerRef.current
+        ) {
+          loadingNewerRef.current = true;
+          fetchPreviousHistoryPage().then((result) => {
+            if (result.isError) {
+              loadingNewerRef.current = false;
+              return;
+            }
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                loadingNewerRef.current = false;
+              });
+            });
+          });
+        }
+      },
+      {
+        root: viewport,
+        rootMargin: "0px 0px 100px 0px",
+      }
+    );
+
+    observer.observe(bottomSentinel);
+
+    return () => observer.disconnect();
+  }, [
+    isSearching,
+    fetchPreviousHistoryPage,
+    hasNewerHistory,
+    isFetchingPreviousHistoryPage,
+    containerRef,
+    bottomRef,
+  ]);
+
   /**
    * Scroll to bottom when conversation changes
    */
@@ -328,6 +434,7 @@ useEffect(() => {
   useEffect(() => {
     hasScrolledInitially.current = false;
     loadingOlderRef.current = false;
+    loadingNewerRef.current = false;
   }, [selectedConversation?._id]);
   const getMessageDateLabel = (date: string) => {
     const messageDate = new Date(date);
@@ -439,7 +546,7 @@ useEffect(() => {
             setIsAtBottom(isAtBottom);
 
             if (isAtBottom) {
-              setShowNewMessageIndicator(false);
+              resetNewMessagesCount();
             }
           }}
         >
@@ -496,6 +603,12 @@ useEffect(() => {
               );
             })}
 
+            {isFetchingPreviousHistoryPage && !isSearching && (
+              <Marker variant="separator" className="py-2">
+                <MarkerContent>Loading newer messages...</MarkerContent>
+              </Marker>
+            )}
+
             <div
               ref={bottomRef}
               className="h-px w-full shrink-0"
@@ -503,16 +616,16 @@ useEffect(() => {
             />
           </MessageScrollerContent>
         </MessageScrollerViewport>
-        {!showNewMessageIndicator && (
+        {newMessagesCount === 0 && (
           <MessageScrollerButton
             direction="end"
             aria-label="Scroll to latest message"
           />
         )}
         <NewMessageIndicator
-          show={showNewMessageIndicator}
+          count={newMessagesCount}
           onClick={() => {
-            setShowNewMessageIndicator(false);
+            resetNewMessagesCount();
             triggerScrollToBottom();
           }}
         />

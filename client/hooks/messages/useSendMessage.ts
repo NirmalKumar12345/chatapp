@@ -11,28 +11,39 @@ export const useSendMessage = ()=>{
         mutationFn: sendMessage,
         onSuccess: (data)=>{
             const newMessage = data.message;
-            queryClient.setQueryData(
-                ["messages",newMessage.conversation],
-                (oldData: | {
-                    pages: MessagesResponse[];
-                    pageParams: number[];
-                } | undefined)=>{
-                    if(!oldData) return oldData;
-                    const pages =[...oldData.pages];
-                    const messageExits = pages.some((page)=>page.messages.some((message)=>message._id===newMessage._id))
-                    if(messageExits){
-                        return oldData;
+            const cachedMessages = queryClient.getQueryData<{
+                pages: MessagesResponse[];
+                pageParams: unknown[];
+            }>(["messages", newMessage.conversation]);
+            const firstPageHasNewer = cachedMessages?.pages?.[0]?.hasNewer === true;
+            if (firstPageHasNewer) {
+                queryClient.removeQueries({
+                    queryKey: ["messages", newMessage.conversation],
+                });
+            } else {
+                queryClient.setQueryData(
+                    ["messages",newMessage.conversation],
+                    (oldData: | {
+                        pages: MessagesResponse[];
+                        pageParams: unknown[];
+                    } | undefined)=>{
+                        if(!oldData) return oldData;
+                        const pages =[...oldData.pages];
+                        const messageExits = pages.some((page)=>page.messages.some((message)=>message._id===newMessage._id))
+                        if(messageExits){
+                            return oldData;
+                        }
+                        pages[0]={
+                            ...pages[0],
+                            messages:[...pages[0].messages,newMessage],
+                        };
+                        return {
+                            ...oldData,
+                            pages,
+                        };
                     }
-                    pages[0]={
-                        ...pages[0],
-                        messages:[...pages[0].messages,newMessage],
-                    };
-                    return {
-                        ...oldData,
-                        pages,
-                    };
-                }
-            );
+                );
+            }
             queryClient.setQueryData(
                 ["conversations"],
                 (oldData:any)=>{

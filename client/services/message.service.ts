@@ -6,8 +6,21 @@ import {
   SendMessagePayload,
 } from "@/types/message";
 
-export const getMessage = async(conversationId: string,page=1): Promise<MessagesResponse>=>{
-    const response = await axiosInstance.get(`/messages/${conversationId}?page=${page}`)
+export const getMessage = async(
+    conversationId: string,
+    page = 1,
+    before?: string,
+    after?: string
+): Promise<MessagesResponse>=>{
+    const params = new URLSearchParams();
+    if (after) {
+        params.set("after", after);
+    } else if (before) {
+        params.set("before", before);
+    } else {
+        params.set("page", String(page));
+    }
+    const response = await axiosInstance.get(`/messages/${conversationId}?${params.toString()}`)
     return response.data
 }
 

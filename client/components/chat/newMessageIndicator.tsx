@@ -4,17 +4,20 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDown } from "lucide-react";
 
 interface NewMessageIndicatorProps {
-  show: boolean;
+  count: number;
   onClick: () => void;
 }
 
 export default function NewMessageIndicator({
-  show,
+  count,
   onClick,
 }: NewMessageIndicatorProps) {
+  const label =
+    count === 1 ? "1 New message" : `${count > 99 ? "99+" : count} New messages`;
+
   return (
     <AnimatePresence>
-      {show && (
+      {count > 0 && (
         <motion.button
           initial={{
             opacity: 0,
@@ -56,7 +59,7 @@ export default function NewMessageIndicator({
             transition-transform
           "
         >
-          New Messages
+          {label}
 
           <ArrowDown className="h-4 w-4" />
         </motion.button>
