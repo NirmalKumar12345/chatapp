@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMarkMessageAsRead } from "@/hooks/messages/useMarkMessageAsRead";
 import { useMessages } from "@/hooks/messages/useMessages";
 import { useSearchMessages } from "@/hooks/messages/useSearchMessages";
@@ -10,7 +10,9 @@ import { Message } from "@/types/message";
 import MessageBubble from "./messageBubble";
 import { useAutoScroll } from "@/hooks/messages/useAutoScroll";
 import { format, isToday, isYesterday } from "date-fns";
-import { AlertCircle, MessageCircle, SearchX } from "lucide-react";
+import { AlertCircle, ChevronDown, ChevronUp, MessageCircle } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { getMessage } from "@/services/message.service";
 import DateSeparator from "./dateSeparator";
 import NewMessageIndicator from "./newMessageIndicator";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -45,6 +47,7 @@ export default function MessageList({
   const {
     mutate: markMessagesAsRead,
   } = useMarkMessageAsRead();
+  const queryClient = useQueryClient();
   const {
     data: historyData,
     isLoading: isHistoryLoading,
@@ -55,30 +58,23 @@ export default function MessageList({
     fetchPreviousPage: fetchPreviousHistoryPage,
     hasPreviousPage: hasNewerHistory,
     isFetchingPreviousPage: isFetchingPreviousHistoryPage,
-  } = useMessages(selectedConversation?._id, !searchQuery.trim());
+  } = useMessages(selectedConversation?._id);
   const normalizedSearchQuery = searchQuery.trim();
   const debouncedSearchQuery = useDebounce(normalizedSearchQuery, 350);
   const isSearching = normalizedSearchQuery.length > 0;
-  const isWaitingForSearch = normalizedSearchQuery !== debouncedSearchQuery;
   const {
     data: searchData,
     isLoading: isSearchLoading,
-    isError: isSearchError,
     fetchNextPage: fetchNextSearchPage,
     hasNextPage: hasMoreSearchResults,
     isFetchingNextPage: isFetchingNextSearchPage,
   } = useSearchMessages(debouncedSearchQuery, selectedConversation?._id);
-  const isLoading = isSearching
-    ? isWaitingForSearch || isSearchLoading
-    : isHistoryLoading;
-  const isError = isSearching ? isSearchError : isHistoryError;
-  const fetchNextPage = isSearching
-    ? fetchNextSearchPage
-    : fetchNextHistoryPage;
-  const hasNextPage = isSearching ? hasMoreSearchResults : hasMoreHistory;
-  const isFetchingNextPage = isSearching
-    ? isFetchingNextSearchPage
-    : isFetchingNextHistoryPage;
+  const isSearchDebouncePending = normalizedSearchQuery !== debouncedSearchQuery;
+  const isLoading = isHistoryLoading;
+  const isError = isHistoryError;
+  const fetchNextPage = fetchNextHistoryPage;
+  const hasNextPage = hasMoreHistory;
+  const isFetchingNextPage = isFetchingNextHistoryPage;
   const {
     containerRef,
     topRef,
@@ -166,22 +162,8 @@ useEffect(() => {
   fetchNextPage,
   setHighlightedMessageId,
 ]);
-  // Merge all pages
+  // Merge all history pages (always — search is an overlay, not a replacement)
   const messages = useMemo<Message[]>(() => {
-    if (isSearching) {
-      return (
-        searchData?.pages
-          .flatMap((page) => page.results)
-          .slice()
-          .reverse()
-          .map(({ conversation, ...message }) => ({
-            ...message,
-            conversation: conversation._id,
-            replyTo: null,
-          })) ?? []
-      );
-    }
-
     const seen = new Set<string>();
 
     return (
@@ -196,32 +178,80 @@ useEffect(() => {
           return true;
         }) ?? []
     );
-  }, [historyData, isSearching, searchData]);
+  }, [historyData]);
+
+  // Flat list of search matches (desc order from server: newest match first)
+  const matchesFlat = useMemo(
+    () => searchData?.pages.flatMap((page) => page.results) ?? [],
+    [searchData]
+  );
+  const matchIds = useMemo(
+    () => new Set(matchesFlat.map((match) => match._id)),
+    [matchesFlat]
+  );
   const hasScrolledInitially = useRef(false);
-  const lastScrolledSearchQueryRef = useRef<string | null>(null);
+  const lastSearchKeyRef = useRef<string | null>(null);
+  const [matchIndex, setMatchIndex] = useState(0);
 
   useEffect(() => {
     if (!isSearching) {
-      lastScrolledSearchQueryRef.current = null;
+      lastSearchKeyRef.current = null;
       return;
     }
-
-    if (
-      isLoading ||
-      !messages.length ||
-      lastScrolledSearchQueryRef.current === debouncedSearchQuery
-    ) {
-      return;
-    }
-
-    lastScrolledSearchQueryRef.current = debouncedSearchQuery;
-    requestAnimationFrame(() => scrollToBottom("auto"));
+    const key = `${selectedConversation?._id}:${debouncedSearchQuery}`;
+    if (lastSearchKeyRef.current === key || !matchesFlat.length) return;
+    lastSearchKeyRef.current = key;
+    setMatchIndex(0);
   }, [
-    debouncedSearchQuery,
-    isLoading,
     isSearching,
-    messages.length,
-    scrollToBottom,
+    debouncedSearchQuery,
+    selectedConversation?._id,
+    matchesFlat.length,
+  ]);
+
+  useEffect(() => {
+    if (!isSearching || !matchesFlat.length) return;
+    const target = matchesFlat[matchIndex];
+    if (!target) return;
+    requestAnimationFrame(() => {
+      const el = document.querySelector(
+        `[data-message-id="${target._id}"]`
+      );
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        el.classList.add("message-highlight");
+        setTimeout(() => el.classList.remove("message-highlight"), 1500);
+      } else {
+        const before = new Date(
+          new Date(target.createdAt).getTime() + 1
+        ).toISOString();
+        queryClient
+          .fetchQuery({
+            queryKey: ["messages", selectedConversation?._id, "jump", target._id],
+            queryFn: () =>
+              getMessage(selectedConversation!._id, 1, before),
+          })
+          .then((seedPage) => {
+            queryClient.setQueryData(
+              ["messages", selectedConversation?._id],
+              {
+                pages: [seedPage],
+                pageParams: [
+                  { direction: "older", cursor: before },
+                ],
+              }
+            );
+            setHighlightedMessageId(target._id);
+          })
+          .catch(() => {});
+      }
+    });
+  }, [
+    matchIndex,
+    isSearching,
+    matchesFlat,
+    selectedConversation,
+    setHighlightedMessageId,
   ]);
 
   /**
@@ -332,7 +362,6 @@ useEffect(() => {
     const onUserIntent = () => {
       userScrolledDownRef.current = true;
       if (
-        isSearching ||
         !hasNewerHistory ||
         isFetchingPreviousHistoryPage ||
         loadingNewerRef.current
@@ -364,7 +393,6 @@ useEffect(() => {
     };
   }, [
     containerRef,
-    isSearching,
     hasNewerHistory,
     isFetchingPreviousHistoryPage,
     fetchPreviousHistoryPage,
@@ -375,7 +403,6 @@ useEffect(() => {
   }, [selectedConversation?._id, highlightedMessageId]);
 
   useEffect(() => {
-    if (isSearching) return;
     const viewport = containerRef.current;
     const bottomSentinel = bottomRef.current;
 
@@ -501,22 +528,6 @@ useEffect(() => {
     );
   }
 
-  if (isSearching && !messages.length) {
-    return (
-      <div className="flex min-h-0 flex-1 items-center justify-center bg-muted/15 px-4">
-        <div className="flex max-w-xs flex-col items-center gap-2 text-center">
-          <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
-            <SearchX className="size-6" />
-          </div>
-          <p className="text-sm font-medium">No matching messages</p>
-          <p className="text-xs text-muted-foreground">
-            Try a different keyword or clear your search.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   if (!messages.length) {
     return (
       <div className="flex min-h-0 flex-1 items-center justify-center bg-muted/15 px-4">
@@ -533,9 +544,69 @@ useEffect(() => {
     );
   }
 
+  const totalMatches = searchData?.pages[0]?.totalResults ?? matchesFlat.length;
+  const hasMoreOlderMatches = Boolean(hasMoreSearchResults);
+  const handlePrevMatch = () => {
+    if (matchIndex < matchesFlat.length - 1) {
+      setMatchIndex((i) => i + 1);
+      return;
+    }
+    if (hasMoreOlderMatches && !isFetchingNextSearchPage) {
+      const previousLength = matchesFlat.length;
+      fetchNextSearchPage().then((result) => {
+        if (result.isError) return;
+        const nextLength =
+          result.data?.pages.flatMap((p) => p.results).length ?? 0;
+        if (nextLength > previousLength) setMatchIndex(previousLength);
+      });
+    }
+  };
+  const handleNextMatch = () => {
+    if (matchIndex > 0) setMatchIndex((i) => i - 1);
+  };
+
   return (
     <MessageScrollerProvider autoScroll={false}>
       <MessageScroller className="min-h-0 flex-1 bg-muted/15">
+        {isSearching &&
+          matchesFlat.length === 0 &&
+          !isSearchLoading &&
+          !isSearchDebouncePending && (
+            <div className="pointer-events-none absolute left-1/2 top-3 z-40 -translate-x-1/2">
+              <div className="pointer-events-auto rounded-full border border-border/70 bg-background/95 px-3 py-1 text-xs font-medium text-muted-foreground shadow-md backdrop-blur-md">
+                No matches for &ldquo;{debouncedSearchQuery}&rdquo;
+              </div>
+            </div>
+          )}
+        {isSearching && matchesFlat.length > 0 && (
+          <div className="pointer-events-none absolute left-1/2 top-3 z-40 -translate-x-1/2">
+            <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-border/70 bg-background/95 px-2 py-1 text-xs font-medium shadow-md backdrop-blur-md">
+              <button
+                type="button"
+                onClick={handlePrevMatch}
+                disabled={
+                  matchIndex >= matchesFlat.length - 1 && !hasMoreOlderMatches
+                }
+                aria-label="Previous (older) match"
+                className="flex size-6 cursor-pointer items-center justify-center rounded-full hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ChevronUp className="size-4" />
+              </button>
+              <span className="min-w-[56px] text-center tabular-nums">
+                {matchIndex + 1} of {totalMatches}
+              </span>
+              <button
+                type="button"
+                onClick={handleNextMatch}
+                disabled={matchIndex === 0}
+                aria-label="Next (newer) match"
+                className="flex size-6 cursor-pointer items-center justify-center rounded-full hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ChevronDown className="size-4" />
+              </button>
+            </div>
+          </div>
+        )}
         <MessageScrollerViewport
           ref={containerRef}
           className="scrollbar-thin"
@@ -560,20 +631,9 @@ useEffect(() => {
               aria-hidden="true"
             />
 
-            {isSearching && (
-              <p className="text-center text-xs text-muted-foreground">
-                {searchData?.pages[0]?.totalResults ?? 0} matching message
-                {(searchData?.pages[0]?.totalResults ?? 0) === 1 ? "" : "s"}
-              </p>
-            )}
-
             {isFetchingNextPage && (
               <Marker variant="separator" className="py-2">
-                <MarkerContent>
-                  {isSearching
-                    ? "Loading more matching messages..."
-                    : "Loading older messages..."}
-                </MarkerContent>
+                <MarkerContent>Loading older messages...</MarkerContent>
               </Marker>
             )}
 
@@ -598,7 +658,14 @@ useEffect(() => {
                       label={getMessageDateLabel(message.createdAt)}
                     />
                   )}
-                  <MessageBubble message={message} />
+                  <MessageBubble
+                    message={message}
+                    highlight={
+                      isSearching && matchIds.has(message._id)
+                        ? debouncedSearchQuery
+                        : undefined
+                    }
+                  />
                 </MessageScrollerItem>
               );
             })}

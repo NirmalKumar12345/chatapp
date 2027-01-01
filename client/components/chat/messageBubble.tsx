@@ -44,6 +44,30 @@ import {
 
 interface MessageBubbleProps {
   message: ChatMessage;
+  highlight?: string;
+}
+
+function escapeRegExp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function renderWithHighlight(text: string, highlight?: string) {
+  const term = highlight?.trim();
+  if (!term) return text;
+  const regex = new RegExp(`(${escapeRegExp(term)})`, "gi");
+  const parts = text.split(regex);
+  return parts.map((part, index) =>
+    index % 2 === 1 ? (
+      <mark
+        key={index}
+        className="rounded-sm bg-yellow-300/80 px-0.5 text-inherit dark:bg-yellow-500/60"
+      >
+        {part}
+      </mark>
+    ) : (
+      part
+    )
+  );
 }
 
 const formatFileSize = (bytes: number) => {
@@ -52,7 +76,7 @@ const formatFileSize = (bytes: number) => {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
-export default function MessageBubble({ message }: MessageBubbleProps) {
+export default function MessageBubble({ message, highlight }: MessageBubbleProps) {
   const { user } = useAuthStore();
   const { setReplyingTo, setHighlightedMessageId } = useChatStore();
   const [isEditing, setIsEditing] = useState(false);
@@ -352,7 +376,7 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
 
                   {message.text && (
                     <p className="whitespace-pre-wrap wrap-break-words pr-5 text-sm leading-5">
-                      {message.text}
+                      {renderWithHighlight(message.text, highlight)}
                     </p>
                   )}
                 </>

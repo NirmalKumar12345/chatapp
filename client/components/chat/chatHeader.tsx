@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { format, isToday, isYesterday } from "date-fns";
 import {
@@ -59,6 +59,19 @@ export default function ChatHeader({
   const { user, onlineUsers } = useAuthStore();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+
+  useEffect(() => {
+    if (!selectedConversation) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") {
+        event.preventDefault();
+        setIsSearchOpen(true);
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [selectedConversation]);
+
   const { data: conversationsData } = useConversations();
   const conversation =
     conversationsData?.conversations.find(
@@ -161,9 +174,16 @@ export default function ChatHeader({
         >
           {isSearchOpen && (
             <Input
-              type="search"
+              type="text"
               value={searchQuery}
               onChange={(event) => onSearchQueryChange(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  event.preventDefault();
+                  onSearchQueryChange("");
+                  setIsSearchOpen(false);
+                }
+              }}
               placeholder="Search in chat..."
               aria-label="Search messages in this conversation"
               autoFocus

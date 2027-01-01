@@ -247,7 +247,14 @@ export const deleteMessage = async(req,res,next)=>{
 export const getMessages = async(req,res,next)=>{
     try{
      const page = Number(req.query.page) || 1;
-     const limit = 20;  
+     const parseDate = (value) => {
+         if (!value) return null;
+         const parsed = new Date(value);
+         return Number.isNaN(parsed.getTime()) ? null : parsed;
+     };
+     const before = parseDate(req.query.before);
+     const after = parseDate(req.query.after);
+     const limit = 20;
      const conversation = await Conversation.findById(req.params.conversationId);
      if(!conversation){
         return res.status(404).json({
@@ -262,8 +269,19 @@ export const getMessages = async(req,res,next)=>{
             message: "Unauthorized to access this conversation"
         })
      }
+     const baseFilter = { conversation: req.params.conversationId };
+     let queryFilter = baseFilter;
+     let sortDirection = -1;
+     if (after) {
+         queryFilter = { ...baseFilter, createdAt: { $gt: after } };
+         sortDirection = 1;
+     } else if (before) {
+         queryFilter = { ...baseFilter, createdAt: { $lt: before } };
+         sortDirection = -1;
+     }
+     const usePageSkip = !after && !before;
      const [messages,totalMessages]=await Promise.all([
-        Message.find({conversation:req.params.conversationId})
+        Message.find(queryFilter)
         .populate("sender","name profilePic")
         .populate({
             path: "replyTo",
@@ -273,18 +291,32 @@ export const getMessages = async(req,res,next)=>{
                 select: "name profilePic"
             }
         })
-        .sort({createdAt:-1})
-        .skip((page-1)*limit)
+        .sort({createdAt:sortDirection})
+        .skip(usePageSkip ? (page-1)*limit : 0)
         .limit(limit),
-        Message.countDocuments({conversation:req.params.conversationId})
+        Message.countDocuments(baseFilter)
      ])
-      const orderedMessages = messages.reverse();
+      const orderedMessages = sortDirection === -1 ? messages.slice().reverse() : messages;
+      let hasOlder = false;
+      let hasNewer = false;
+      if (orderedMessages.length > 0) {
+          const oldestTs = orderedMessages[0].createdAt;
+          const newestTs = orderedMessages[orderedMessages.length - 1].createdAt;
+          const [olderCount, newerCount] = await Promise.all([
+              Message.countDocuments({ ...baseFilter, createdAt: { $lt: oldestTs } }),
+              Message.countDocuments({ ...baseFilter, createdAt: { $gt: newestTs } }),
+          ]);
+          hasOlder = olderCount > 0;
+          hasNewer = newerCount > 0;
+      }
      return res.status(200).json({
         success: true,
         page,
         limit,
         totalMessages,
         totalPages: Math.ceil(totalMessages / limit),
+        hasOlder,
+        hasNewer,
         messages: orderedMessages
      })
 
