@@ -71,6 +71,22 @@ export const clearAllNotifications = async(req,res,next)=>{
     }
 }
 
+export const clearConversationNotifications = async(req,res,next)=>{
+    try{
+    const result = await Notification.deleteMany({
+        recipient: req.user._id,
+        conversation: req.params.conversationId,
+    });
+    return res.status(200).json({
+        success: true,
+        message: "Conversation notifications cleared",
+        deletedCount: result.deletedCount
+    })
+    }catch(error){
+        next(error)
+    }
+}
+
 export const getUnreadCount = async(req,res,next)=>{
     try{
         const unreadCount = await Notification.countDocuments({

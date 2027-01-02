@@ -12,6 +12,7 @@ import {
   getNotifications,
   getUnreadNotificationCount,
   clearAllNotifications,
+  clearConversationNotifications,
   deleteNotification,
   markAllNotificationsAsRead,
   markNotificationAsRead,
@@ -97,12 +98,20 @@ export const useDeleteNotification = () => {
 
   return useMutation({
     mutationFn: deleteNotification,
-    onSuccess: (response) => {
-      invalidateNotificationQueries(queryClient);
-      toast.success(response.message);
-    },
+    onSuccess: () => invalidateNotificationQueries(queryClient),
     onError: (error) =>
       showNotificationError(error, "Failed to clear notification"),
+  });
+};
+
+export const useClearConversationNotifications = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: clearConversationNotifications,
+    onSuccess: () => invalidateNotificationQueries(queryClient),
+    onError: (error) =>
+      showNotificationError(error, "Failed to clear notifications"),
   });
 };
 

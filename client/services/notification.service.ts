@@ -50,6 +50,15 @@ export const clearAllNotifications =
     return response.data;
   };
 
+export const clearConversationNotifications = async (
+  conversationId: string
+): Promise<MarkAllReadResponse> => {
+  const response = await axiosInstance.delete(
+    `/notifications/conversation/${conversationId}`
+  );
+  return response.data;
+};
+
 export const subscribeToPushNotifications = async (
   subscription: PushSubscriptionPayload
 ): Promise<PushSubscriptionResponse> => {

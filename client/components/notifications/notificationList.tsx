@@ -110,7 +110,7 @@ export default function NotificationList({
                 Loading...
               </>
             ) : (
-              "Load older notifications"
+              "Load more"
             )}
           </Button>
         </div>

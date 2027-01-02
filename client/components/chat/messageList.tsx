@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMarkMessageAsRead } from "@/hooks/messages/useMarkMessageAsRead";
+import { useClearConversationNotifications } from "@/hooks/notifications/useNotifications";
 import { useMessages } from "@/hooks/messages/useMessages";
 import { useSearchMessages } from "@/hooks/messages/useSearchMessages";
 import { useDebounce } from "@/hooks/common/useDebounce";
@@ -47,6 +48,8 @@ export default function MessageList({
   const {
     mutate: markMessagesAsRead,
   } = useMarkMessageAsRead();
+  const { mutate: clearConversationNotifications } =
+    useClearConversationNotifications();
   const queryClient = useQueryClient();
   const {
     data: historyData,
@@ -103,9 +106,11 @@ export default function MessageList({
     previousConversationIdRef.current = conversationId;
 
     markMessagesAsRead(conversationId);
+    clearConversationNotifications(conversationId);
   }, [
     selectedConversation?._id,
     markMessagesAsRead,
+    clearConversationNotifications,
   ]);
 useEffect(() => {
   if (!highlightedMessageId || isLoading || isFetchingNextPage) return;

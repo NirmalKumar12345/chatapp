@@ -7,9 +7,9 @@ import { toast } from "sonner";
 import {
   addIncomingNotification,
   useClearAllNotifications,
+  useClearConversationNotifications,
   useDeleteNotification,
   useMarkAllNotificationsAsRead,
-  useMarkNotificationAsRead,
   useNotifications,
 } from "@/hooks/notifications/useNotifications";
 import { getConversations } from "@/services/conversation.service";
@@ -38,9 +38,9 @@ export default function NotificationDialog() {
     useState(false);
   const queryClient = useQueryClient();
   const { notifications, unreadCount } = useNotifications();
-  const markAsRead = useMarkNotificationAsRead();
   const markAllAsRead = useMarkAllNotificationsAsRead();
   const deleteOne = useDeleteNotification();
+  const clearConversation = useClearConversationNotifications();
   const clearAll = useClearAllNotifications();
   const setSelectedConversation = useChatStore(
     (state) => state.setSelectedConversation
@@ -64,13 +64,7 @@ export default function NotificationDialog() {
     notifications.data?.pages[0]?.totalNotifications ?? 0;
 
   const openConversation = async (notification: Notification) => {
-    try {
-      if (!notification.isRead) {
-        await markAsRead.mutateAsync(notification._id);
-      }
-    } catch {
-      return;
-    }
+    clearConversation.mutate(notification.conversation._id);
 
     try {
       let conversation = queryClient
